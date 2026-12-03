@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: echo-im-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+server:
+  port: ${GATEWAY_PORT:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
