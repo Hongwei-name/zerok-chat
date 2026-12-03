@@ -8,7 +8,7 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 server:
-  port: ${GATEWAY_PORT:8081}
+  port: ${GATEWAY_PORT:2005}
 
 management:
   endpoints:

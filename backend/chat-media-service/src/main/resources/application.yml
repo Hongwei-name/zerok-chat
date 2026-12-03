@@ -10,3 +10,7 @@ media:
   storage:
     endpoint: ${MEDIA_STORAGE_ENDPOINT:http://127.0.0.1:9000}
     bucket: ${MEDIA_STORAGE_BUCKET:echo-media}
+
+
+server:
+  port: 2006

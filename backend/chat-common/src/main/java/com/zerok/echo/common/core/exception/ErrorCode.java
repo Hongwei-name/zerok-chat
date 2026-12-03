@@ -1,8 +1,10 @@
 package com.zerok.echo.common.core.exception;
 
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
 /** Stable error identifiers and their HTTP status mappings. */
+@Getter
 public enum ErrorCode {
     SUCCESS("0", "Success", HttpStatus.OK),
     BAD_REQUEST("400", "Bad request", HttpStatus.BAD_REQUEST),
@@ -19,17 +21,5 @@ public enum ErrorCode {
         this.code = code;
         this.message = message;
         this.httpStatus = httpStatus;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public HttpStatus getHttpStatus() {
-        return httpStatus;
     }
 }

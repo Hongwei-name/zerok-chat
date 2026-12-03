@@ -1,121 +1,95 @@
-# Echo Backend Architecture Guide
+# Echo 后端架构指南
 
-This document describes the current Maven module layout under `backend/`. The
-repository's parent artifact is `com.zerok.echo:echo-backend`; Java 21 and Spring
-Boot 3.4.5 are managed by the parent POM. This repository is a compileable
-starting skeleton: module boundaries and extension points are present, while
-domain workflows, database mappings, token mechanics, MQ wiring, and Netty
-channel lifecycle are intentionally not implemented.
+本文档描述 `backend/` 目录下当前的 Maven 模块结构。仓库的父构件为 `com.zerok.echo:echo-backend`；父 POM 统一管理 Java 21 与 Spring Boot 3.4.5。
+本仓库是一套**可编译的起步脚手架**：已划分模块边界与扩展点，但领域业务流程、数据库映射、令牌机制、MQ 接入、Netty 通道生命周期均未实现。
 
-## Module responsibilities
+## 模块职责
 
-| Module | Responsibility | Main package |
+| 模块 | 职责 | 主包路径 |
 | --- | --- | --- |
-| `chat-common` | Shared response models, error handling, base entity, constants, enums, and utilities. Lowest project-module dependency layer. | `com.zerok.echo.common` |
-| `chat-business-api` | Shared DTO, VO, event, and client contracts. Retains the existing REST health endpoint and its Spring Boot entry point; it does not depend on business implementation modules. | `com.zerok.echo.api` |
-| `chat-auth` | Account authentication, token lifecycle contracts, and login context. | `com.zerok.echo.auth` |
-| `chat-core-service` | User profiles, relations, conversations, and messages. | `com.zerok.echo.core` |
-| `chat-im-gateway` | Long-connection session, protocol, heartbeat, and upstream/downstream routing extension points. | `com.zerok.echo.gateway` |
-| `chat-media-service` | Media metadata, upload orchestration, and object-storage adapter boundary. | `com.zerok.echo.media` |
-| `chat-push-service` | Device push-token records, offline event consumption boundary, and push channel adapters. | `com.zerok.echo.push` |
-| `chat-admin-audit` | Admin endpoints, moderation service boundary, and operator audit records. | `com.zerok.echo.audit` |
+| `chat-common` | 通用响应模型、异常处理、基础实体、常量、枚举与工具类。项目最底层依赖模块。 | `com.zerok.echo.common` |
+| `chat-business-api` | 通用 DTO、VO、事件、客户端接口契约。保留现有的 REST 健康检测端点及 Spring Boot 入口；**不依赖业务实现模块**。 | `com.zerok.echo.api` |
+| `chat-auth` | 账号认证、令牌生命周期契约、登录上下文。 | `com.zerok.echo.auth` |
+| `chat-core-service` | 用户资料、好友关系、会话与消息。 | `com.zerok.echo.core` |
+| `chat-im-gateway` | 长连接会话、通信协议、心跳、上下游路由扩展点。 | `com.zerok.echo.gateway` |
+| `chat-media-service` | 媒体元数据、上传编排、对象存储适配器边界。 | `com.zerok.echo.media` |
+| `chat-push-service` | 设备推送令牌记录、离线事件消费边界、推送渠道适配器。 | `com.zerok.echo.push` |
+| `chat-admin-audit` | 管理员接口、内容审核服务边界、操作员审计记录。 | `com.zerok.echo.audit` |
 
-`chat-business-api` includes Spring Web and Actuator for the existing API
-process, but its only dependency on another project module is `chat-common`.
-The contracts in this module are plain Java types; implementations belong in
-the owning service modules or in a separately composed application.
+`chat-business-api` 引入 Spring Web 和 Actuator 用于现有 API 服务，该模块**仅依赖 chat-common**。本模块中的契约类均为纯 Java 对象；具体实现代码放在所属业务模块，或是单独组装的应用中。
 
-## Dependency rules
+## 依赖规则
 
-Project-module dependencies are intentionally one-way:
+项目模块之间**单向依赖**，依赖关系如下：
 
-```text
+```
 chat-common
     ↑
 chat-business-api
     ↑
-chat-auth       chat-core-service       chat-im-gateway
-chat-media-service       chat-push-service       chat-admin-audit
+chat-auth
+chat-core-service
+chat-im-gateway
+chat-media-service
+chat-push-service
+chat-admin-audit
 ```
 
-Each business module may depend on `chat-common` and `chat-business-api`, but
-not on another business implementation module. `chat-common` must never depend
-on `chat-business-api` or a service module. Add or share cross-module contracts
-in `chat-business-api` instead of importing another service's entity, mapper,
-or implementation class. The Maven dependency versions are centrally managed
-in `backend/pom.xml`; MyBatis-Plus uses the Spring Boot 3 starter at 3.5.12.
+各业务模块可以依赖 `chat-common` 和 `chat-business-api`，**禁止依赖其他业务实现模块**。
+`chat-common` 绝对不能依赖 `chat-business-api` 或任意业务服务模块。
+跨模块共享契约统一放到 `chat-business-api`，不要直接引入其他服务的实体、Mapper 或实现类。
+Maven 依赖版本在 `backend/pom.xml` 统一管理；MyBatis-Plus 使用 Spring Boot3 Starter，版本 3.5.12。
 
-| Module | Project-module dependencies | Framework/infrastructure dependencies |
+## 编码规范
+
+全模块默认使用 Lombok，版本由父 POM 统一管理。DTO、VO、事件、实体及配置/服务类按需使用 Lombok 注解减少样板代码，禁止手写常规 getter/setter。实体继承 `BaseEntity` 等父类时，使用 `@EqualsAndHashCode(callSuper = true)` 明确纳入父类字段；日志字段统一使用 `@Slf4j`。
+
+| 模块 | 项目内部依赖 | 框架/中间件依赖 |
 | --- | --- | --- |
-| `chat-common` | — | Spring Web (exception advice) |
-| `chat-business-api` | `chat-common` | Spring Web, Actuator |
-| `chat-auth` | `chat-common`, `chat-business-api` | Spring Web, MyBatis-Plus, Redis, MySQL driver |
-| `chat-core-service` | `chat-common`, `chat-business-api` | Spring Web, MyBatis-Plus, MySQL driver |
-| `chat-im-gateway` | `chat-common`, `chat-business-api` | WebSocket, Actuator, Redis, Netty transport |
-| `chat-media-service` | `chat-common`, `chat-business-api` | Spring Web, MyBatis-Plus, MySQL driver, MinIO client |
-| `chat-push-service` | `chat-common`, `chat-business-api` | Spring Web, MyBatis-Plus, Redis, MySQL driver |
-| `chat-admin-audit` | `chat-common`, `chat-business-api` | Spring Web, MyBatis-Plus, MySQL driver |
+| `chat-common` | 无 | Spring Web（全局异常处理） |
+| `chat-business-api` | `chat-common` | Spring Web、Actuator |
+| `chat-auth` | `chat-common`、`chat-business-api` | Spring Web、MyBatis-Plus、Redis、MySQL驱动 |
+| `chat-core-service` | `chat-common`、`chat-business-api` | Spring Web、MyBatis-Plus、MySQL驱动 |
+| `chat-im-gateway` | `chat-common`、`chat-business-api` | WebSocket、Actuator、Redis、Netty 传输 |
+| `chat-media-service` | `chat-common`、`chat-business-api` | Spring Web、MyBatis-Plus、MySQL驱动、MinIO客户端 |
+| `chat-push-service` | `chat-common`、`chat-business-api` | Spring Web、MyBatis-Plus、Redis、MySQL驱动 |
+| `chat-admin-audit` | `chat-common`、`chat-business-api` | Spring Web、MyBatis-Plus、MySQL驱动 |
 
-No broker client has been selected for the MQ extension points yet. Introduce
-one only after choosing the deployment broker and event-delivery semantics.
+MQ 扩展点暂未选定消息中间件客户端；需要先确定部署使用的 Broker 和事件投递语义，再引入对应的客户端。
 
-## Source layout and ownership
+## 源码目录结构与归属
 
-Every module uses Maven's standard `src/main/java` and `src/main/resources`
-layout. Add Java types under the owning module's root package:
+所有模块均采用 Maven 标准 `src/main/java` 和 `src/main/resources` 目录结构。Java 代码放在模块的根包下：
 
-- Shared response and persistence basics: `chat-common/.../common/core`,
-  `common/web`, and `common/utils`.
-- Cross-service contracts: `chat-business-api/.../api/dto`, `vo`, `event`, and
-  `client`. Keep these types independent of implementation-module classes.
-- Authentication: `auth/controller`, `service`, `security`, `domain/entity`,
-  and `mapper`.
-- Core domain: `core/controller`, `service/{user,relation,conversation,message}`,
-  `domain/{entity,dto,vo}`, `mapper`, and `config`.
-- IM gateway: `gateway/{netty,session,handler,protocol,mq}`.
-- Media: `media/{controller,service,storage,domain/entity,mapper}`.
-- Push: `push/{controller,service,channel,mq,domain/entity,mapper}`.
-- Admin and audit: `audit/{controller,service,domain/entity,mapper}`.
+- 通用响应与持久化基础类：`chat-common/.../common/core`、`common/web`、`common/utils`
+- 跨服务契约：`chat-business-api/.../api/dto`、`vo`、`event`、`client`。**这些类型不能依赖实现模块的代码**
+- 认证模块：`auth/controller`、`service`、`security`、`domain/entity`、`mapper`
+- 核心领域：`core/controller`、`service/{user,relation,conversation,message}`、`domain/{entity,dto,vo}`、`mapper`、`config`
+- IM网关：`gateway/{netty,session,handler,protocol,mq}`
+- 媒体服务：`media/{controller,service,storage,domain/entity,mapper}`
+- 推送服务：`push/{controller,service,channel,mq,domain/entity,mapper}`
+- 管理与审计：`audit/{controller,service,domain/entity,mapper}`
 
-Persistence entities and mappers are owned by their service. `BaseEntity` only
-contains generic ID and timestamp fields; module-specific table mappings,
-validation, and lifecycle rules stay in the module. The current entity table
-names are scaffolding and must be reconciled with the database migrations
-before enabling persistence.
+持久化实体和 Mapper 归属于对应业务模块。`BaseEntity` 仅包含通用ID和时间戳字段；模块专属的表映射、数据校验、生命周期规则保留在对应模块内。当前实体的表名仅为脚手架占位，开启持久化前必须和数据库迁移脚本对齐。
 
-Use `Result<T>` for API responses, `PageResult<T>` for paginated data,
-`BizException` with an `ErrorCode` for expected application failures, and the
-shared `GlobalExceptionHandler` for API exception translation. Never put secrets
-or credentials in source-controlled configuration; use environment variables
-or deployment secret stores.
+API 返回统一使用 `Result<T>`，分页数据使用 `PageResult<T>`；业务预期异常使用 `BizException` + `ErrorCode`；全局异常转换使用公共的 `GlobalExceptionHandler`。
+**不要把密钥、凭证提交到版本控制的配置文件**，使用环境变量或部署侧密钥仓库。
 
-## Adding a feature
+## 新增功能开发流程
 
-1. Identify the owning service and keep its entities, mappers, business rules,
-   and persistence changes inside that module.
-2. Define only the data that must cross a module/process boundary in
-   `chat-business-api` (`dto`, `vo`, `event`, or `client`). Depend on contracts,
-   not another service's implementation.
-3. Implement the owning module's service first, then its mapper/entity or
-   adapter as needed, and finally expose it through a controller, gateway
-   handler, or MQ consumer.
-4. Add schema migrations and configuration for any persistence or middleware
-   behavior. Keep defaults local-development-only and override them through
-   environment variables.
-5. Add focused tests for the new contract and behavior. Validate the complete
-   reactor with `mvn -f backend/pom.xml verify` before merging.
+1. 确定归属服务模块，实体、Mapper、业务规则、持久化变更都放在该模块内。
+2. 只有跨模块/跨进程需要传输的数据，才在 `chat-business-api` 定义（dto、vo、event、client）。**依赖契约，而不是其他服务的实现代码**。
+3. 先实现所属模块的业务逻辑，按需编写 Mapper/实体或适配器，最后通过 Controller、网关处理器或MQ消费者对外暴露能力。
+4. 新增持久化或中间件相关逻辑时，同步增加数据库迁移脚本与配置。默认配置仅用于本地开发，生产通过环境变量覆盖。
+5. 为新增契约和业务逻辑编写针对性测试。合并代码前，执行 `mvn -f backend/pom.xml verify` 完成全链路校验。
 
-## Build and run
+## 构建与运行
 
-Build all modules from the repository root:
+在仓库根目录构建全部模块：
 
-```bash
+```
 mvn -f backend/pom.xml verify
 ```
 
-Runnable modules have their own `@SpringBootApplication` entry point. The REST
-health API is `chat-business-api`; its plain JAR remains the shared-contract
-dependency, and the executable JAR is built with the `-exec.jar` classifier.
-The WebSocket/Netty implementation remains a gateway skeleton and is not yet a
-configured listening server. Modules that use MySQL/Redis expect a local
-infrastructure instance or corresponding environment configuration.
+可独立运行的模块自带 `@SpringBootApplication` 启动入口。REST健康检测API位于 `chat-business-api`；该模块普通Jar包作为契约依赖，可执行Jar使用 `-exec.jar` 分类器打包。
+WebSocket/Netty 目前仅为网关脚手架，尚未配置成可监听服务。使用 MySQL/Redis 的模块需要本地部署对应中间件实例，或者配置相应环境变量。
