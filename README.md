@@ -120,7 +120,7 @@ set -a
 set +a
 SPRING_DATASOURCE_USERNAME="$MYSQL_USER" \
 SPRING_DATASOURCE_PASSWORD="$MYSQL_PASSWORD" \
-java -jar backend/chat-business-api/target/chat-business-api-0.1.0-SNAPSHOT.jar
+java -jar backend/chat-business-api/target/chat-business-api-0.1.0-SNAPSHOT-exec.jar
 ```
 
 REST 健康检查：<http://localhost:8080/api/v1/health>

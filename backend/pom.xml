@@ -12,9 +12,9 @@
 
     <modules>
         <module>chat-common</module>
+        <module>chat-business-api</module>
         <module>chat-auth</module>
         <module>chat-core-service</module>
-        <module>chat-business-api</module>
         <module>chat-media-service</module>
         <module>chat-push-service</module>
         <module>chat-admin-audit</module>
@@ -24,6 +24,7 @@
     <properties>
         <java.version>21</java.version>
         <spring-boot.version>3.4.5</spring-boot.version>
+        <mybatis-plus.version>3.5.12</mybatis-plus.version>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
@@ -71,6 +72,16 @@
                 <groupId>com.zerok.echo</groupId>
                 <artifactId>chat-admin-audit</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zerok.echo</groupId>
+                <artifactId>chat-im-gateway</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
