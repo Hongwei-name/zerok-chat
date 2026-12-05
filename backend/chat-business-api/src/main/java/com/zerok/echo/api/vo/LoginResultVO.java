@@ -1,5 +1,5 @@
 package com.zerok.echo.api.vo;
 
-/** Authentication result contract; token issuance remains owned by chat-auth. */
+/** 认证结果契约；令牌签发仍由 chat-auth 模块负责。 */
 public record LoginResultVO(String accessToken, long expiresInSeconds, UserSummaryVO user) {
 }

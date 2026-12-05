@@ -2,7 +2,7 @@ package com.zerok.echo.api.event;
 
 import java.time.Instant;
 
-/** MQ event emitted after a message is persisted by the core service. */
+/** 核心服务持久化消息后发出的 MQ 事件。 */
 public record MessageCreatedEvent(
         String eventId,
         String messageId,
