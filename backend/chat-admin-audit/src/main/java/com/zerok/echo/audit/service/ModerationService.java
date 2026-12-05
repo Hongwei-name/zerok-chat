@@ -2,7 +2,7 @@ package com.zerok.echo.audit.service;
 
 import org.springframework.stereotype.Service;
 
-/** Owns content-review and sensitive-word moderation workflows. */
+/** 负责内容审核和敏感词审核流程。 */
 @Service
 public class ModerationService {
 }
