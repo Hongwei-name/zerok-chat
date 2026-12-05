@@ -142,6 +142,14 @@ npm install
 npm run dev
 ```
 
+### Codespaces 真机预览
+
+`.devcontainer/devcontainer.json` 会转发前端 `5173`、REST `8080`、WebSocket 网关 `8081` 和 MinIO `9000–9001`；这些端口配置为 **Public**，持有转发链接的人无需登录即可访问。请勿在这些端口提供真实用户数据或生产凭据。MySQL `3306` 与 Redis `6379` 不转发。
+
+保存 Dev Container 配置后，在 VS Code 的 **Ports** 面板检查端口状态和可见性；若尚未转发，执行 **Codespaces: Rebuild Container** 后再启动服务。前端运行后，在 Ports 面板复制 `5173` 的 Forwarded Address 链接，用手机浏览器打开。REST API、WebSocket 和 MinIO 端口也可在面板分别复制地址。
+
+目前前端尚未接入 REST API 或 WebSocket，真机预览仅验证前端壳层可访问；API 与网关可独立检查健康状态，尚不能进行真实聊天。
+
 前端构建与类型检查：
 
 ```bash

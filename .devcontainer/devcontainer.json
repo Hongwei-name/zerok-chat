@@ -1,0 +1,31 @@
+{
+  "name": "Echo development",
+  "forwardPorts": [5173, 8080, 8081, 9000, 9001],
+  "portsAttributes": {
+    "5173": {
+      "label": "回声前端",
+      "onAutoForward": "notify",
+      "visibility": "public"
+    },
+    "8080": {
+      "label": "回声 REST API",
+      "onAutoForward": "notify",
+      "visibility": "public"
+    },
+    "8081": {
+      "label": "回声 WebSocket 网关",
+      "onAutoForward": "notify",
+      "visibility": "public"
+    },
+    "9000": {
+      "label": "MinIO API",
+      "onAutoForward": "notify",
+      "visibility": "public"
+    },
+    "9001": {
+      "label": "MinIO Console",
+      "onAutoForward": "notify",
+      "visibility": "public"
+    }
+  }
+}
