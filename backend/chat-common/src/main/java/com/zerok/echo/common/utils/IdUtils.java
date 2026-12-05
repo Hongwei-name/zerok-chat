@@ -2,7 +2,7 @@ package com.zerok.echo.common.utils;
 
 import java.util.UUID;
 
-/** Utilities for identifiers that do not require database state. */
+/** 不需要数据库状态的标识符工具。 */
 public final class IdUtils {
     private IdUtils() {
     }

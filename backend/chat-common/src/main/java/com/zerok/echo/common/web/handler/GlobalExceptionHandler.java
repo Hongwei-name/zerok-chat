@@ -8,7 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Maps application exceptions to the shared response envelope. */
+/** 将应用异常映射到共享响应包装结构。 */
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {

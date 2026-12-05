@@ -1,6 +1,6 @@
 package com.zerok.echo.common.core.enums;
 
-/** Generic enabled/disabled state for records that share this convention. */
+/** 遵循启用或禁用约定的通用记录状态。 */
 public enum EnabledStatus {
     ENABLED,
     DISABLED

@@ -3,7 +3,7 @@ package com.zerok.echo.common.core.domain;
 import java.time.LocalDateTime;
 import lombok.Data;
 
-/** Shared persistence fields inherited by module-owned entities. */
+/** 模块实体继承的共享持久化字段。 */
 @Data
 public abstract class BaseEntity {
     private Long id;
