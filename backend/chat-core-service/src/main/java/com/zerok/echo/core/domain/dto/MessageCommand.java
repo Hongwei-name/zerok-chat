@@ -1,6 +1,6 @@
 package com.zerok.echo.core.domain.dto;
 
-/** Internal command passed from transport adapters to the message domain. */
+/** 由传输适配器传递到消息领域的内部命令。 */
 public record MessageCommand(
         String conversationId,
         Long senderId,

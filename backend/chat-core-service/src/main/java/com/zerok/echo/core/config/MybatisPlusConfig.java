@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.autoconfigure.ConfigurationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Shared core-service MyBatis-Plus mapping defaults. */
+/** 核心服务共享的 MyBatis-Plus 映射默认配置。 */
 @Configuration
 public class MybatisPlusConfig {
     @Bean

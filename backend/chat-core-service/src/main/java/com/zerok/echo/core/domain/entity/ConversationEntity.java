@@ -5,7 +5,7 @@ import com.zerok.echo.common.core.domain.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** Conversation metadata used by the core messaging domain. */
+/** 核心消息领域使用的会话元数据。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("conversation")

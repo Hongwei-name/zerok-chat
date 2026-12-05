@@ -5,7 +5,7 @@ import com.zerok.echo.common.core.domain.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** Core-service profile fields for a chat user. */
+/** 核心服务中聊天用户的资料字段。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("user_profile")

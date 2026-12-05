@@ -5,7 +5,7 @@ import com.zerok.echo.common.core.domain.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** User-to-user relationship record. */
+/** 用户与用户之间的关系记录。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("user_relation")

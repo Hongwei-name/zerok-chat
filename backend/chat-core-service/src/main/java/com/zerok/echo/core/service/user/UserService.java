@@ -2,7 +2,7 @@ package com.zerok.echo.core.service.user;
 
 import org.springframework.stereotype.Service;
 
-/** Owns user profile and account-facing domain operations. */
+/** 负责用户资料和面向账户的领域操作。 */
 @Service
 public class UserService {
 }
