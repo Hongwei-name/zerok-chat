@@ -5,7 +5,7 @@ import com.zerok.echo.common.core.domain.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** Persisted account credentials and account state owned by chat-auth. */
+/** 由 chat-auth 模块管理的持久化账户凭据和账户状态。 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("user_account")

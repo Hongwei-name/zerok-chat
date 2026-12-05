@@ -1,5 +1,5 @@
 package com.zerok.echo.auth.security;
 
-/** Authenticated principal data attached to the current request context. */
+/** 附加到当前请求上下文中的已认证主体数据。 */
 public record LoginContext(Long userId, String deviceId) {
 }

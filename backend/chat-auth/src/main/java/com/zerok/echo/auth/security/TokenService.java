@@ -1,6 +1,6 @@
 package com.zerok.echo.auth.security;
 
-/** Contract for issuing and validating authentication tokens. */
+/** 用于签发和校验认证令牌的契约。 */
 public interface TokenService {
     String issueToken(Long userId);
 
