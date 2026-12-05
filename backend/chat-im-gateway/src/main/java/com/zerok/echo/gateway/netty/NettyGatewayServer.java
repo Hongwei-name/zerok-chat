@@ -1,5 +1,5 @@
 package com.zerok.echo.gateway.netty;
 
-/** Lifecycle boundary for the Netty listener and channel pipeline. */
+/** Netty 监听器和通道管道的生命周期边界。 */
 public class NettyGatewayServer {
 }

@@ -1,5 +1,5 @@
 package com.zerok.echo.gateway.protocol;
 
-/** Transport-neutral representation of a decoded gateway frame. */
+/** 解码后网关帧的传输无关表示。 */
 public record ProtocolFrame(String type, String payload) {
 }

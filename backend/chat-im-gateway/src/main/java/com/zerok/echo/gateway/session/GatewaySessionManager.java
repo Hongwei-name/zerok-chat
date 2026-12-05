@@ -1,5 +1,5 @@
 package com.zerok.echo.gateway.session;
 
-/** Tracks authenticated client connections and their device/session bindings. */
+/** 跟踪已认证的客户端连接及其设备和会话绑定。 */
 public class GatewaySessionManager {
 }

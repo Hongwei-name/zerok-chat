@@ -1,5 +1,5 @@
 package com.zerok.echo.gateway.handler;
 
-/** Handles client heartbeats and idle-connection lifecycle decisions. */
+/** 处理客户端心跳和空闲连接生命周期决策。 */
 public class HeartbeatHandler {
 }

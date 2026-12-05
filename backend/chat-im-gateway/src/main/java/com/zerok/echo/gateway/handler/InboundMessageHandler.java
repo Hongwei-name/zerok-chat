@@ -1,5 +1,5 @@
 package com.zerok.echo.gateway.handler;
 
-/** Validates decoded frames and routes client commands to domain services. */
+/** 校验解码后的帧，并将客户端命令路由到领域服务。 */
 public class InboundMessageHandler {
 }
