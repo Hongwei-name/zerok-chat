@@ -18,7 +18,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> handleBizException(BizException exception,HttpServletRequest request) {
         ErrorCode errorCode = exception.getErrorCode();
 
-        log.warn("biz_error errorCode={} uri={} ",
+        log.warn("biz_error errorCode={} uri={}",
                 errorCode.getCode(), request.getRequestURI());
 
         return ResponseEntity.status(errorCode.getHttpStatus())
