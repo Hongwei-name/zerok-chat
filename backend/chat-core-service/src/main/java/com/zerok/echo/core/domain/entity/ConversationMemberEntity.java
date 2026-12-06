@@ -1,19 +1,16 @@
 package com.zerok.echo.core.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import java.time.LocalDateTime;
 
 /**
  * 会话成员表实体类
- * 注意：该表使用 (conv_id, user_id) 作为联合主键
+ * 注意：该表使用 (conv_id, user_id) 作为联合主键，且只有 joined_at/left_at，没有 created_at/updated_at
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @TableName("conversation_members")
-public class ConversationMemberEntity extends BaseEntity {
+public class ConversationMemberEntity {
 
     /**
      * 会话ID (联合主键之一)
@@ -64,11 +61,4 @@ public class ConversationMemberEntity extends BaseEntity {
      * 退出会话时间（为空代表在群）
      */
     private LocalDateTime leftAt;
-
-    //排除createdAt和updatedAt
-    @TableField(exist = false)
-    private LocalDateTime createdAt;
-
-    @TableField(exist = false)
-    private LocalDateTime updatedAt;
 }
