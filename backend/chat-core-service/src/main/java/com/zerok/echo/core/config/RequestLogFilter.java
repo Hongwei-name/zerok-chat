@@ -17,7 +17,7 @@ import java.util.UUID;
 
 @Slf4j
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE) // 保证最高优先级，最先执行
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class RequestLogFilter extends OncePerRequestFilter {
 
     @Override
@@ -32,8 +32,9 @@ public class RequestLogFilter extends OncePerRequestFilter {
 
         // 塞入 MDC，这样日志的 [] 里就有值了
         MDC.put("traceId", traceId);
-        // 暂时用假 userId，等你接入鉴权后从 Token 里解析并替换这行
-        MDC.put("userId", "guest");
+        Object authenticatedUserId = request.getAttribute(
+                BearerAuthenticationFilter.AUTHENTICATED_USER_ID_ATTRIBUTE);
+        MDC.put("userId", authenticatedUserId instanceof Long userId ? userId.toString() : "guest");
 
         long startTime = System.currentTimeMillis();
         try {

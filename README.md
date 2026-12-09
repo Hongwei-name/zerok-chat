@@ -22,7 +22,7 @@
 cp .env.example .env
 ```
 
-在 `.env` 中设置 `MYSQL_USER`（使用普通用户，例如 `echo`）、`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`、`MINIO_ROOT_USER` 和 `MINIO_ROOT_PASSWORD`，然后启动服务：
+在 `.env` 中设置 `MYSQL_USER`（使用普通用户，例如 `echo`）、`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`、`MINIO_ROOT_USER` 和 `MINIO_ROOT_PASSWORD`。将 `AUTH_ACCESS_TOKEN_SECRET` 替换为至少 32 字节的随机密钥（例如使用 `openssl rand -base64 48` 生成），并将 `AUTH_ALLOWED_ORIGINS` 设置为前端来源；本地 HTTP 开发可将 `AUTH_REFRESH_COOKIE_SECURE` 设为 `false`，生产环境必须启用 HTTPS 并保持为 `true`。然后启动服务：
 
 ```bash
 docker compose up -d
@@ -39,6 +39,7 @@ docker compose ps
 | MinIO Console | <http://127.0.0.1:9001> |
 
 停止服务但保留数据可运行 `docker compose down`。删除本地数据卷则使用 `docker compose down -v`。
+已有数据库卷不会自动执行新迁移；升级时需按顺序手动应用尚未执行的迁移，例如：`mysql -h 127.0.0.1 -u root -p echo_chat < database/migrations/V5_authentication.sql`。
 
 ### 构建并启动后端
 
@@ -61,6 +62,26 @@ java -jar backend/chat-business-api/target/chat-business-api-0.1.0-SNAPSHOT-exec
 
 REST API 健康检查：<http://localhost:8080/api/v1/health>
 
+认证服务和核心服务分别监听 `2003` 和 `2004` 端口。它们必须使用同一个 `AUTH_ACCESS_TOKEN_SECRET`，并连接同一 Redis，以便核心服务验证设备会话是否仍有效：
+
+```bash
+set -a
+. ./.env
+set +a
+java -jar backend/chat-auth/target/chat-auth-0.1.0-SNAPSHOT.jar
+```
+
+另一个终端启动核心服务：
+
+```bash
+set -a
+. ./.env
+set +a
+java -jar backend/chat-core-service/target/chat-core-service-0.1.0-SNAPSHOT.jar
+```
+
+登录接口为 `POST http://localhost:2003/api/v1/auth/login`；核心服务的 `/api/v1/**` 请求必须带 `Authorization: Bearer <accessToken>`。通过 `AUTH_ALLOWED_ORIGINS` 配置允许的浏览器来源。退出登录会吊销该设备的 refresh token，并立即使其 access token 失效。
+
 WebSocket 网关在另一个终端启动：
 
 ```bash
@@ -71,6 +92,8 @@ java -jar backend/chat-im-gateway/target/chat-im-gateway-0.1.0-SNAPSHOT.jar
 ```
 
 网关健康检查：<http://localhost:8081/actuator/health>
+
+认证服务提供登录、刷新和退出接口。登录请求需要 `account`、`credential`、`deviceId`、`platform`，可选 `clientVersion`；refresh token 通过 HttpOnly、SameSite Cookie 返回并轮换。Access token 有效期默认 15 分钟。认证账户需关联 `users` 表中的用户记录，密码应以 BCrypt 哈希存入 `user_account`。目前未包含注册/找回密码接口，账户需要预先创建。
 
 ### 启动前端
 
@@ -92,6 +115,6 @@ npm test
 
 ### 在 Codespaces 中预览
 
-Dev Container 会转发前端 `5173`、REST API `8080`、WebSocket 网关 `8081` 和 MinIO `9000–9001`。在 VS Code 的 **Ports** 面板复制前端转发地址即可用浏览器或手机访问。
+Dev Container 会转发前端 `5173`、REST API `8080`、认证服务 `2003`、核心服务 `2004`、WebSocket 网关 `8081` 和 MinIO `9000–9001`。在 VS Code 的 **Ports** 面板复制前端转发地址即可用浏览器或手机访问。
 
 这些转发端口设为 Public，知道链接的人都可以访问；请勿通过它们提供真实用户数据或生产凭据。MySQL 和 Redis 不会转发。

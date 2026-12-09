@@ -1,3 +1,4 @@
+# 核心服务基础配置；认证与核心服务须连接同一数据库和 Redis。
 spring:
   application:
     name: echo-core-service
@@ -5,12 +6,24 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/echo_chat?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC}
     username: ${SPRING_DATASOURCE_USERNAME:echo}
     password: ${SPRING_DATASOURCE_PASSWORD:}
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
 
+# Bearer token 验签密钥须与 chat-auth 完全一致。
+auth:
+  # 允许调用核心 API 的前端源，多个地址用逗号分隔。
+  allowed-origins: ${AUTH_ALLOWED_ORIGINS:http://localhost:5173}
+  access-token:
+    secret: ${AUTH_ACCESS_TOKEN_SECRET}
 
-
+# MyBatis-Plus SQL 日志实现。
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
 
+# 核心服务监听端口。
 server:
   port: 2004

@@ -1,3 +1,4 @@
+# 认证服务基础配置：凭据从环境变量读取，避免写入代码仓库。
 spring:
   application:
     name: echo-auth
@@ -11,6 +12,21 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
 
+# 令牌与跨域配置。AUTH_ACCESS_TOKEN_SECRET 必须由认证服务和核心服务共同使用。
+auth:
+  access-token:
+    secret: ${AUTH_ACCESS_TOKEN_SECRET}
+    # Access token 默认有效 15 分钟，单位为秒。
+    lifetime-seconds: ${AUTH_ACCESS_TOKEN_TTL_SECONDS:900}
+  refresh-token:
+    # Refresh token 默认有效 30 天，单位为秒。
+    lifetime-seconds: ${AUTH_REFRESH_TOKEN_TTL_SECONDS:2592000}
+  refresh-cookie:
+    # 本地 HTTP 开发可关闭；生产环境必须使用 HTTPS 并保持开启。
+    secure: ${AUTH_REFRESH_COOKIE_SECURE:true}
+  # 允许调用认证接口的前端源，多个地址用逗号分隔。
+  allowed-origins: ${AUTH_ALLOWED_ORIGINS:http://localhost:5173}
 
+# 认证服务监听端口。
 server:
   port: 2003

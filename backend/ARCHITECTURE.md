@@ -1,7 +1,7 @@
 # Echo 后端架构指南
 
 本文档描述 `backend/` 目录下当前的 Maven 模块结构。仓库的父构件为 `com.zerok.echo:echo-backend`；父 POM 统一管理 Java 21 与 Spring Boot 3.4.5。
-本仓库是一套**可编译的起步脚手架**：已划分模块边界与扩展点，但领域业务流程、数据库映射、令牌机制、MQ 接入、Netty 通道生命周期均未实现。
+本仓库是一套**可编译的起步脚手架**：已划分模块边界与扩展点。`chat-auth` 已实现账号密码登录、短期签名 access token、设备级 refresh token 轮换和退出吊销；其他领域业务流程、完整的用户注册/找回流程、MQ 接入和 Netty 通道生命周期仍未实现。
 
 ## 模块职责
 
@@ -92,4 +92,5 @@ mvn -f backend/pom.xml verify
 ```
 
 可独立运行的模块自带 `@SpringBootApplication` 启动入口。REST健康检测API位于 `chat-business-api`；该模块普通Jar包作为契约依赖，可执行Jar使用 `-exec.jar` 分类器打包。
+`chat-auth` 提供 `/api/v1/auth/login`、`/refresh` 和 `/logout`；`chat-core-service` 对 `/api/v1/**` 强制校验 Bearer token，并通过 Redis 校验设备会话。两个模块必须配置相同的 `AUTH_ACCESS_TOKEN_SECRET` 并连接同一个 Redis 实例。
 WebSocket/Netty 目前仅为网关脚手架，尚未配置成可监听服务。使用 MySQL/Redis 的模块需要本地部署对应中间件实例，或者配置相应环境变量。

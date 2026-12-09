@@ -1,6 +1,6 @@
 {
   "name": "Echo development",
-  "forwardPorts": [5173, 8080, 8081, 9000, 9001],
+  "forwardPorts": [5173, 8080, 2003, 2004, 8081, 9000, 9001],
   "portsAttributes": {
     "5173": {
       "label": "回声前端",
@@ -11,6 +11,16 @@
       "label": "回声 REST API",
       "onAutoForward": "notify",
       "visibility": "public"
+    },
+    "2003": {
+      "label": "回声认证服务",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    },
+    "2004": {
+      "label": "回声核心服务",
+      "onAutoForward": "notify",
+      "visibility": "private"
     },
     "8081": {
       "label": "回声 WebSocket 网关",
