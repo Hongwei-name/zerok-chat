@@ -11,3 +11,7 @@
 !.env.example
 .idea/
 .DS_Store
+*.log
+
+# 忽略 logs 目录下的所有内容（更保险的做法）
+logs/
