@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zerok.echo.common.core.exception.BizException;
 import com.zerok.echo.common.core.exception.ErrorCode;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -33,6 +34,7 @@ public class JwtAccessTokenCodec {
     private final SecretKeySpec signingKey;
     private final Clock clock;
 
+    @Autowired
     public JwtAccessTokenCodec(
             ObjectMapper objectMapper,
             @Value("${auth.access-token.secret}") String secret) {
