@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import {
   ElButton,
@@ -15,6 +15,7 @@ import 'element-plus/theme-chalk/el-form.css'
 import 'element-plus/theme-chalk/el-input.css'
 import 'element-plus/theme-chalk/el-message.css'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { getLoginErrorMessage, readLoginResponse } from '../../core/errors/loginError'
 import { logFrontendEvent } from '../../core/logging/logger'
 import { useAuthStore } from '../../core/stores/useAuthStore'
@@ -25,6 +26,7 @@ const ACCOUNT_MAX_LENGTH = 64
 const CREDENTIAL_MAX_LENGTH = 72
 
 const router = useRouter()
+const { t } = useI18n()
 const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
 const isSubmitting = ref(false)
@@ -43,6 +45,13 @@ const rules: FormRules = {
     { max: CREDENTIAL_MAX_LENGTH, message: '密码长度不能超过 72 个字符', trigger: 'blur' },
   ],
 }
+
+onMounted(() => {
+  if (authStore.sessionError !== null) {
+    ElMessage.error(t('auth.sessionRestoreFailed'))
+    authStore.clearSessionError()
+  }
+})
 
 async function submitLogin() {
   if (!formRef.value || isSubmitting.value) {
@@ -91,7 +100,12 @@ async function submitLogin() {
     }
 
     const userId = String(result.data.user.userId)
-    authStore.setAuthenticatedUser(userId, result.data.accessToken)
+    authStore.setAuthenticatedUser(
+      userId,
+      result.data.accessToken,
+      result.data.user.displayName,
+      result.data.user.avatarUrl,
+    )
     authenticatedUserId = userId
     logFrontendEvent({
       actor: { type: 'user', id: userId },

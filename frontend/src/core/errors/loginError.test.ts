@@ -7,6 +7,27 @@ afterEach(() => {
 })
 
 describe('login error handling', () => {
+  it('accepts a large string user ID and the current user profile fields', async () => {
+    const response = Response.json({
+      success: true,
+      code: '0',
+      message: 'Success',
+      data: {
+        accessToken: 'access-token',
+        expiresInSeconds: 900,
+        user: {
+          userId: '9007199254740993',
+          displayName: '回声用户',
+          avatarUrl: null,
+        },
+      },
+    })
+
+    const result = await readLoginResponse(response)
+
+    expect(result?.data?.user.userId).toBe('9007199254740993')
+  })
+
   it('uses a friendly message when the server returns an empty unauthorized response', async () => {
     const response = new Response('', { status: 401 })
     const result = await readLoginResponse(response)

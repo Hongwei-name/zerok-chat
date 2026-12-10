@@ -11,9 +11,11 @@ import {
   type ChatConversationPreview,
 } from '../shared/chatFixtures'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
+import { useAuthStore } from '../../core/stores/useAuthStore'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 const conversations = ref(createChatPreviews())
 const searchQuery = ref('')
 const debouncedSearchQuery = useDebouncedSearch(searchQuery)
@@ -76,7 +78,15 @@ function sendMessage() {
             <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.4-4.1A7.5 7.5 0 1 1 20 11.5Z" />
           </svg>
         </RouterLink>
-        <span class="rail-account" aria-label="回声账户">回</span>
+        <span
+          class="rail-account"
+          role="img"
+          :aria-label="authStore.displayName ?? '账户'"
+          :title="authStore.displayName ?? undefined"
+        >
+          <img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" />
+          <span v-else>{{ authStore.displayName?.slice(0, 1) ?? '回' }}</span>
+        </span>
       </nav>
 
       <aside class="desktop-sessions" aria-label="会话列表">
@@ -263,11 +273,20 @@ function sendMessage() {
 
 .rail-account {
   margin-top: auto;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-circle);
   background: var(--color-surface-solid);
   font-size: 13px;
   font-weight: 600;
+  cursor: default;
+}
+
+.rail-account img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .desktop-sessions {

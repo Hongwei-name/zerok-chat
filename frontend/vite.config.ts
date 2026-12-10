@@ -7,6 +7,10 @@ export default defineConfig({
   server: {
     allowedHosts: ['.app.github.dev'],
     proxy: {
+      '/api/v1/contacts': {
+        target: 'http://127.0.0.1:2004',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://127.0.0.1:2003',
         changeOrigin: true,

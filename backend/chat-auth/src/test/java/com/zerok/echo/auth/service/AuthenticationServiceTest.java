@@ -79,7 +79,7 @@ class AuthenticationServiceTest {
 
         assertEquals("access-token", session.loginResult().accessToken());
         assertEquals(900, session.loginResult().expiresInSeconds());
-        assertEquals(7L, session.loginResult().user().userId());
+        assertEquals("7", session.loginResult().user().userId());
         assertNotNull(session.refreshToken());
 
         var deviceCaptor = org.mockito.ArgumentCaptor.forClass(UserDeviceEntity.class);

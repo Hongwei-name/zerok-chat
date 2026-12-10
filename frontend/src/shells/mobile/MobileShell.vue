@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import ChatComposer from '../shared/ChatComposer.vue'
 import ChatConversationList from '../shared/ChatConversationList.vue'
 import ChatMessageList from '../shared/ChatMessageList.vue'
+import ContactList from '../shared/ContactList.vue'
 import {
   appendLocalMessage,
   createChatPreviews,
@@ -11,13 +13,16 @@ import {
   type ChatConversationPreview,
 } from '../shared/chatFixtures'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
+import { useContactStore } from '../../core/stores/useContactStore'
 import { useAuthStore } from '../../core/stores/useAuthStore'
 
 type MobileTab = 'sessions' | 'contacts' | 'profile'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const authStore = useAuthStore()
+const contactStore = useContactStore()
 const conversations = ref(createChatPreviews())
 const searchQuery = ref('')
 const debouncedSearchQuery = useDebouncedSearch(searchQuery)
@@ -68,6 +73,23 @@ const pageTitle = computed(() => {
 
   return '消息'
 })
+
+watch(
+  activeTab,
+  (tab) => {
+    if (tab === 'contacts') {
+      void loadContacts()
+    }
+  },
+  { immediate: true },
+)
+
+async function loadContacts() {
+  await contactStore.loadContacts()
+  if (!authStore.isAuthenticated) {
+    await router.replace('/auth')
+  }
+}
 
 async function openConversation(conversationId: string) {
   await router.push(`/m/chat/${encodeURIComponent(conversationId)}`)
@@ -152,18 +174,25 @@ function sendMessage() {
             variant="mobile"
             @select="openConversation"
           />
-          <ChatConversationList
+          <ContactList
             v-else-if="activeTab === 'contacts'"
-            :conversations="conversations"
-            :active-conversation-id="null"
-            variant="mobile"
-            @select="openConversation"
+            :contacts="contactStore.contacts"
+            :status="contactStore.status"
+            :error-code="contactStore.errorCode"
+            @retry="loadContacts"
           />
           <section v-else class="mobile-profile-card">
-            <span class="profile-avatar" aria-hidden="true">回</span>
+            <span class="profile-avatar" aria-hidden="true">
+              <img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" />
+              <span v-else>{{ authStore.displayName?.slice(0, 1) ?? '回' }}</span>
+            </span>
             <span class="profile-copy">
-              <span class="profile-label">账号</span>
-              <span class="profile-user-id">{{ authStore.userId ?? '未登录' }}</span>
+              <span class="profile-label">
+                {{ authStore.displayName ?? t('profile.unknownName') }}
+              </span>
+              <span class="profile-user-id">
+                {{ t('profile.account') }} · {{ authStore.userId }}
+              </span>
             </span>
           </section>
         </div>
@@ -315,6 +344,13 @@ function sendMessage() {
   color: var(--color-ink);
   font-size: 21px;
   font-weight: 600;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-circle);
+  object-fit: cover;
 }
 
 .profile-copy {

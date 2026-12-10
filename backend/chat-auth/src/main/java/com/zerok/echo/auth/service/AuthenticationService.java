@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.zerok.echo.api.dto.LoginRequestDTO;
 import com.zerok.echo.api.vo.LoginResultVO;
-import com.zerok.echo.api.vo.UserSummaryVO;
+import com.zerok.echo.api.vo.LoginUserVO;
 import com.zerok.echo.auth.domain.entity.AccountEntity;
 import com.zerok.echo.auth.domain.entity.UserDeviceEntity;
 import com.zerok.echo.auth.domain.entity.UserProfileEntity;
@@ -176,7 +176,10 @@ public class AuthenticationService {
         LoginResultVO result = new LoginResultVO(
                 tokenService.issueToken(account.getUserId(), deviceId, sessionId(refreshToken)),
                 accessTokenLifetimeSeconds,
-                new UserSummaryVO(profile.getUserId(), displayName, profile.getAvatarUrl()));
+                new LoginUserVO(
+                        String.valueOf(profile.getUserId()),
+                        displayName,
+                        profile.getAvatarUrl()));
         return new AuthSession(result, refreshToken, refreshTokenLifetimeSeconds);
     }
 

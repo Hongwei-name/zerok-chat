@@ -4,8 +4,11 @@ export interface LoginApiResponse {
   message: string
   data: {
     accessToken: string
+    expiresInSeconds: number
     user: {
-      userId: number
+      userId: string | number
+      displayName: string
+      avatarUrl: string | null
     }
   } | null
 }
@@ -83,13 +86,22 @@ function isLoginApiResponse(payload: unknown): payload is LoginApiResponse {
 
   if (
     typeof payload.data.accessToken !== 'string'
+    || typeof payload.data.expiresInSeconds !== 'number'
+    || !Number.isSafeInteger(payload.data.expiresInSeconds)
+    || payload.data.expiresInSeconds <= 0
     || !isRecord(payload.data.user)
   ) {
     return false
   }
 
-  return typeof payload.data.user.userId === 'number'
-    && Number.isSafeInteger(payload.data.user.userId)
+  const { userId, displayName, avatarUrl } = payload.data.user
+  const isValidUserId = typeof userId === 'string'
+    ? /^\d+$/.test(userId)
+    : typeof userId === 'number' && Number.isSafeInteger(userId) && userId > 0
+
+  return isValidUserId
+    && typeof displayName === 'string'
+    && (avatarUrl === null || typeof avatarUrl === 'string')
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
