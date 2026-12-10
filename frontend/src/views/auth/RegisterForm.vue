@@ -112,7 +112,7 @@ async function submitRegistration() {
     <ElButton class="submit-button" native-type="submit" type="primary" size="large">
       创建账号
     </ElButton>
-    <p class="form-hint">注册入口暂未开放，感谢你的耐心等待。</p>
+    <p class="form-hint">注册功能暂未开放。</p>
   </ElForm>
 </template>
 

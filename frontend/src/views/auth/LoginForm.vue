@@ -15,23 +15,14 @@ import 'element-plus/theme-chalk/el-form.css'
 import 'element-plus/theme-chalk/el-input.css'
 import 'element-plus/theme-chalk/el-message.css'
 import { useRouter } from 'vue-router'
+import { getLoginErrorMessage, readLoginResponse } from '../../core/errors/loginError'
+import { logFrontendEvent } from '../../core/logging/logger'
 import { useAuthStore } from '../../core/stores/useAuthStore'
 
-const LOGIN_ENDPOINT = 'http://localhost:2003/api/v1/auth/login'
+const LOGIN_ENDPOINT = '/api/v1/auth/login'
 const DEVICE_ID_STORAGE_KEY = 'echo.deviceId'
 const ACCOUNT_MAX_LENGTH = 64
 const CREDENTIAL_MAX_LENGTH = 72
-
-interface LoginResponse {
-  success: boolean
-  message: string
-  data: {
-    accessToken: string
-    user: {
-      userId: number
-    }
-  } | null
-}
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -64,6 +55,13 @@ async function submitLogin() {
   }
 
   isSubmitting.value = true
+  logFrontendEvent({
+    actor: { type: 'anonymous' },
+    action: 'auth.login',
+    outcome: 'started',
+  })
+
+  let authenticatedUserId: string | null = null
   try {
     const response = await fetch(LOGIN_ENDPOINT, {
       method: 'POST',
@@ -76,18 +74,56 @@ async function submitLogin() {
         platform: Capacitor.getPlatform().toUpperCase(),
       }),
     })
-    const result = await response.json() as LoginResponse
-    if (response.ok && result.success && result.data) {
-      authStore.setAuthenticatedUser(String(result.data.user.userId), result.data.accessToken)
-      ElMessage.success('登录成功')
-      await router.replace('/chat')
+    const result = await readLoginResponse(response)
+    if (!response.ok || !result?.success || !result.data) {
+      logFrontendEvent({
+        actor: { type: 'anonymous' },
+        action: 'auth.login',
+        outcome: 'failed',
+        details: {
+          reason: 'response_error',
+          status: response.status,
+          code: result?.code ?? 'invalid_response',
+        },
+      })
+      ElMessage.error(getLoginErrorMessage(response, result))
       return
     }
 
-    throw new Error(result.message || '登录失败，请检查账号和密码')
+    const userId = String(result.data.user.userId)
+    authStore.setAuthenticatedUser(userId, result.data.accessToken)
+    authenticatedUserId = userId
+    logFrontendEvent({
+      actor: { type: 'user', id: userId },
+      action: 'auth.login',
+      outcome: 'succeeded',
+    })
+    ElMessage.success('登录成功')
+    await router.replace('/chat')
   } catch (error) {
-    const message = error instanceof Error ? error.message : '登录失败，请稍后重试'
-    ElMessage.error(message)
+    if (authenticatedUserId) {
+      logFrontendEvent({
+        actor: { type: 'user', id: authenticatedUserId },
+        action: 'navigation.after_login',
+        outcome: 'failed',
+        details: { route: '/chat' },
+      })
+      ElMessage.error('登录成功，但页面跳转失败，请刷新页面')
+    } else {
+      logFrontendEvent({
+        actor: { type: 'anonymous' },
+        action: 'auth.login',
+        outcome: 'failed',
+        details: {
+          reason: error instanceof TypeError ? 'network_error' : 'client_error',
+        },
+      })
+      ElMessage.error(
+        error instanceof TypeError
+          ? '无法连接登录服务，请检查网络后重试'
+          : '登录时发生错误，请稍后重试',
+      )
+    }
   } finally {
     isSubmitting.value = false
   }
@@ -143,9 +179,8 @@ function getDeviceId() {
       size="large"
       :loading="isSubmitting"
     >
-      登录回声
+      登录
     </ElButton>
-    <p class="form-hint">登录即表示你同意以友善、尊重的方式参与对话。</p>
   </ElForm>
 </template>
 
@@ -200,11 +235,4 @@ function getDeviceId() {
   background: linear-gradient(105deg, #5aabff, #5b8bed);
 }
 
-.form-hint {
-  margin: 15px 0 0;
-  color: #9aa3b0;
-  font-size: 11px;
-  line-height: 1.7;
-  text-align: center;
-}
 </style>

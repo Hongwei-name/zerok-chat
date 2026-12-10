@@ -6,6 +6,12 @@ export default defineConfig({
   plugins: [vue(), tailwindcss()],
   server: {
     allowedHosts: ['.app.github.dev'],
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:2003',
+        changeOrigin: true,
+      },
+    },
   },
   test: {
     include: ['src/**/*.test.ts'],
