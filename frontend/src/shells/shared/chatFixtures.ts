@@ -27,7 +27,6 @@ export interface ChatConversationPreview {
   status: string
   time: string
   unreadCount: number
-  pinned: boolean
   lastMessage: string
   messages: ChatPreviewMessage[]
 }
@@ -41,7 +40,6 @@ const CHAT_FIXTURES: ChatConversationPreview[] = [
     status: '在线',
     time: '14:32',
     unreadCount: 0,
-    pinned: true,
     lastMessage: '附件里补了空状态和错误提示。',
     messages: [
       { id: 'time-1', kind: 'time', text: '今天 14:26' },
@@ -81,7 +79,6 @@ const CHAT_FIXTURES: ChatConversationPreview[] = [
     status: '在线',
     time: '12:15',
     unreadCount: 2,
-    pinned: true,
     lastMessage: '接口字段已对齐，等你确认权限范围。',
     messages: [
       { id: 'time-2', kind: 'time', text: '今天 12:10' },
@@ -108,7 +105,6 @@ const CHAT_FIXTURES: ChatConversationPreview[] = [
     status: '5 位成员在线',
     time: '昨天',
     unreadCount: 1,
-    pinned: true,
     lastMessage: '我把最新的任务拆分发到群里了。',
     messages: [
       { id: 'time-3', kind: 'time', text: '昨天 18:40' },
@@ -128,7 +124,6 @@ const CHAT_FIXTURES: ChatConversationPreview[] = [
     status: '15 分钟前在线',
     time: '星期二',
     unreadCount: 0,
-    pinned: false,
     lastMessage: '好的，我会更新交互稿。',
     messages: [
       { id: 'time-4', kind: 'time', text: '星期二 15:20' },

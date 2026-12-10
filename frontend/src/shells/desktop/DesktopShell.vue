@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import ChatComposer from '../shared/ChatComposer.vue'
 import ChatConversationList from '../shared/ChatConversationList.vue'
 import ChatMessageList from '../shared/ChatMessageList.vue'
-import PinnedConversations from '../shared/PinnedConversations.vue'
 import {
   appendLocalMessage,
   createChatPreviews,
@@ -47,10 +46,6 @@ const filteredConversations = computed(() => {
   )
 })
 
-const pinnedConversations = computed(() =>
-  filteredConversations.value.filter((conversation) => conversation.pinned),
-)
-
 async function selectConversation(conversationId: string) {
   await router.push(`/chat/${encodeURIComponent(conversationId)}`)
 }
@@ -85,32 +80,21 @@ function sendMessage() {
       </nav>
 
       <aside class="desktop-sessions" aria-label="会话列表">
-        <header class="sessions-heading">
-          <h1>消息</h1>
-          <span>{{ conversations.length }}</span>
+        <header class="session-search-row">
+          <label class="session-search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+            <input
+              ref="searchInput"
+              v-model="searchQuery"
+              type="search"
+              placeholder="搜索会话"
+              aria-label="搜索会话"
+            />
+          </label>
         </header>
-
-        <label class="session-search">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="10.8" cy="10.8" r="6.8" />
-            <path d="m16 16 4.5 4.5" />
-          </svg>
-          <input
-            ref="searchInput"
-            v-model="searchQuery"
-            type="search"
-            placeholder="搜索会话"
-            aria-label="搜索会话"
-          />
-        </label>
-
-        <div class="pinned-area">
-          <PinnedConversations
-            :conversations="pinnedConversations"
-            :active-conversation-id="activeConversationId"
-            @select="selectConversation"
-          />
-        </div>
 
         <div class="session-list-scroll">
           <ChatConversationList
@@ -205,13 +189,12 @@ function sendMessage() {
 <style scoped>
 .desktop-shell {
   display: grid;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   min-height: 100dvh;
-  place-items: center;
-  padding: 24px;
-  background:
-    radial-gradient(ellipse at 12% 14%, var(--color-air-ice-glow), transparent 36%),
-    radial-gradient(ellipse at 86% 88%, var(--color-air-mint-glow), transparent 34%),
-    var(--color-air);
+  overflow: hidden;
+  background: var(--color-surface-solid);
   color: var(--color-ink);
   font-family: var(--font-family-system);
 }
@@ -219,13 +202,13 @@ function sendMessage() {
 .desktop-window {
   position: relative;
   display: grid;
-  width: min(100%, 1240px);
-  height: min(88dvh, 860px);
-  min-height: 560px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   grid-template-columns: 68px 300px minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-card-compact);
+  border-radius: var(--radius-card);
   background: var(--color-surface-solid);
   box-shadow: var(--shadow-card);
 }
@@ -290,36 +273,26 @@ function sendMessage() {
 .desktop-sessions {
   display: grid;
   min-width: 0;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: 64px minmax(0, 1fr);
   border-right: 1px solid var(--color-hairline);
   background: var(--color-surface);
 }
 
-.sessions-heading {
+.session-search-row {
   display: flex;
-  align-items: baseline;
-  gap: 9px;
-  padding: 24px 18px 15px;
-}
-
-.sessions-heading h1 {
-  margin: 0;
-  font-size: 23px;
-  font-weight: 650;
-}
-
-.sessions-heading span {
-  color: var(--color-titanium-secondary);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  align-items: center;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--color-hairline);
 }
 
 .session-search {
   display: flex;
+  width: 100%;
   height: 36px;
   align-items: center;
   gap: 8px;
-  margin: 0 14px 14px;
+  margin: 0;
   padding: 0 11px;
   border-radius: var(--radius-pill);
   background: var(--color-tile);
@@ -348,12 +321,6 @@ function sendMessage() {
 
 .session-search input::placeholder {
   color: var(--color-titanium-secondary);
-}
-
-.pinned-area {
-  min-width: 0;
-  padding: 0 14px 14px;
-  border-bottom: 1px solid var(--color-hairline);
 }
 
 .session-list-scroll {
@@ -464,6 +431,16 @@ function sendMessage() {
 
 .desktop-composer {
   padding: 12px 24px 20px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.desktop-composer :deep(.composer) {
+  border: 1px solid var(--color-hairline);
+  background: var(--color-tile);
+}
+
+.desktop-composer :deep(.composer:focus-within) {
+  border-color: var(--color-focus);
 }
 
 .desktop-empty-stage {
@@ -552,10 +529,6 @@ function sendMessage() {
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
-  .desktop-shell {
-    padding: 16px;
-  }
-
   .desktop-window {
     grid-template-columns: 58px 260px minmax(0, 1fr);
   }

@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import ChatComposer from '../shared/ChatComposer.vue'
 import ChatConversationList from '../shared/ChatConversationList.vue'
 import ChatMessageList from '../shared/ChatMessageList.vue'
-import PinnedConversations from '../shared/PinnedConversations.vue'
 import {
   appendLocalMessage,
   createChatPreviews,
@@ -58,10 +57,6 @@ const filteredConversations = computed(() => {
     matchesConversationSearch(conversation, query),
   )
 })
-
-const pinnedConversations = computed(() =>
-  filteredConversations.value.filter((conversation) => conversation.pinned),
-)
 
 const pageTitle = computed(() => {
   if (activeTab.value === 'contacts') {
@@ -149,14 +144,6 @@ function sendMessage() {
           />
         </label>
 
-        <div v-if="activeTab === 'sessions'" class="mobile-pinned">
-          <PinnedConversations
-            :conversations="pinnedConversations"
-            :active-conversation-id="null"
-            @select="openConversation"
-          />
-        </div>
-
         <div class="mobile-main-scroll">
           <ChatConversationList
             v-if="activeTab === 'sessions'"
@@ -240,7 +227,7 @@ function sendMessage() {
 .mobile-root-page {
   display: grid;
   height: 100%;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   padding-top: max(12px, env(safe-area-inset-top, 0px));
 }
 
@@ -299,12 +286,6 @@ function sendMessage() {
 
 .mobile-search input::placeholder {
   color: var(--color-titanium-secondary);
-}
-
-.mobile-pinned {
-  min-width: 0;
-  padding: 0 20px 14px;
-  border-bottom: 1px solid var(--color-hairline);
 }
 
 .mobile-main-scroll {
