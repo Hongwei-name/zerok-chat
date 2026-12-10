@@ -7,8 +7,6 @@ import org.mapstruct.Mapper;
 @Mapper(componentModel = "spring")
 public interface UserConverter {
 
-    /**
-     * 将实体类转为视图对象
-     */
+
     UserInfoVO toUserInfoVO(UserEntity userEntity);
 }

@@ -9,7 +9,7 @@ import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
 
-/** 核心服务中聊天用户的资料字段。 */
+
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("users")

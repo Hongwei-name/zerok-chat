@@ -86,8 +86,12 @@ public class AuthController {
 
     private void verifyOrigin(HttpServletRequest request) {
         String origin = request.getHeader("Origin");
-        if (origin != null && !allowedOrigins.contains(origin)) {
-            throw new BizException(ErrorCode.FORBIDDEN);
+        if (origin == null) {
+            return;
         }
+        if (allowedOrigins.contains(origin)) {
+            return;
+        }
+        throw new BizException(ErrorCode.FORBIDDEN);
     }
 }

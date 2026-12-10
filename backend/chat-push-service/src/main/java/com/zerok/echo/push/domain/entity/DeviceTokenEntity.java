@@ -5,7 +5,7 @@ import com.zerok.echo.common.core.domain.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** 用于寻址离线推送的已注册设备令牌。 */
+
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("device_push_token")

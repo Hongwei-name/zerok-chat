@@ -3,7 +3,7 @@ package com.zerok.echo.common.core.exception;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
-/** 稳定的错误标识及其 HTTP 状态映射。 */
+
 @Getter
 public enum ErrorCode {
     SUCCESS("0", "Success", HttpStatus.OK),

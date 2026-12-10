@@ -22,7 +22,10 @@ import java.util.Map;
 @ConditionalOnProperty(name = "auth.access-token.secret")
 public class JwtAccessTokenCodec {
     private static final String HMAC_ALGORITHM = "HmacSHA256";
-    private static final String JWT_HEADER = encode("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8));
+    private static final int MIN_SECRET_KEY_LENGTH = 32;
+    private static final int MAX_TOKEN_LENGTH = 4096;
+    private static final String JWT_HEADER = encode(
+            "{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8));
     private static final TypeReference<Map<String, Object>> CLAIMS_TYPE = new TypeReference<>() {
     };
 
@@ -38,7 +41,7 @@ public class JwtAccessTokenCodec {
 
     JwtAccessTokenCodec(ObjectMapper objectMapper, String secret, Clock clock) {
         byte[] key = secret.getBytes(StandardCharsets.UTF_8);
-        if (key.length < 32) {
+        if (key.length < MIN_SECRET_KEY_LENGTH) {
             throw new IllegalArgumentException("AUTH_ACCESS_TOKEN_SECRET must contain at least 32 bytes");
         }
         this.objectMapper = objectMapper;
@@ -49,7 +52,8 @@ public class JwtAccessTokenCodec {
     public String issue(Long userId, String deviceId, String sessionId, long lifetimeSeconds) {
         if (userId == null || userId <= 0 || deviceId == null || deviceId.isBlank()
                 || sessionId == null || sessionId.isBlank() || lifetimeSeconds <= 0) {
-            throw new IllegalArgumentException("A positive user ID, device ID, session ID, and token lifetime are required");
+            throw new IllegalArgumentException(
+                    "A positive user ID, device ID, session ID, and token lifetime are required");
         }
 
         long issuedAt = clock.instant().getEpochSecond();
@@ -71,21 +75,20 @@ public class JwtAccessTokenCodec {
     }
 
     public TokenClaims verify(String token) {
-        if (token == null || token.length() > 4096) {
+        if (token == null || token.length() > MAX_TOKEN_LENGTH) {
             throw unauthorized();
         }
         try {
             String[] parts = token.split("\\.", -1);
-            if (parts.length != 3 || !isSupportedHeader(parts[0])) {
+            if (parts.length != 3) {
                 throw unauthorized();
             }
+            validateSupportedHeader(parts[0]);
 
             String signingInput = parts[0] + "." + parts[1];
             byte[] expectedSignature = sign(signingInput);
             byte[] suppliedSignature = Base64.getUrlDecoder().decode(parts[2]);
-            if (!MessageDigest.isEqual(expectedSignature, suppliedSignature)) {
-                throw unauthorized();
-            }
+            validateSignature(expectedSignature, suppliedSignature);
 
             Map<String, Object> claims = objectMapper.readValue(
                     Base64.getUrlDecoder().decode(parts[1]), CLAIMS_TYPE);
@@ -115,6 +118,20 @@ public class JwtAccessTokenCodec {
         Map<String, Object> header = objectMapper.readValue(
                 Base64.getUrlDecoder().decode(encodedHeader), CLAIMS_TYPE);
         return header != null && "HS256".equals(header.get("alg")) && "JWT".equals(header.get("typ"));
+    }
+
+    private void validateSupportedHeader(String encodedHeader) throws IOException {
+        if (isSupportedHeader(encodedHeader)) {
+            return;
+        }
+        throw unauthorized();
+    }
+
+    private static void validateSignature(byte[] expectedSignature, byte[] suppliedSignature) {
+        if (MessageDigest.isEqual(expectedSignature, suppliedSignature)) {
+            return;
+        }
+        throw unauthorized();
     }
 
     private static String stringClaim(Map<String, Object> claims, String name) {

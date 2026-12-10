@@ -5,7 +5,7 @@ import com.zerok.echo.common.core.domain.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** 用于管理审计的不可变操作员行为元数据。 */
+
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("admin_audit_log")

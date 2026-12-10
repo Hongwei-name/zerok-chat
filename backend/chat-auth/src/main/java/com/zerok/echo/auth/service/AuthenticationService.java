@@ -77,14 +77,10 @@ public class AuthenticationService {
 
         String passwordHash = account == null ? dummyPasswordHash : account.getPasswordHash();
         boolean passwordMatches = passwordEncoder.matches(request.credential(), passwordHash);
-        if (account == null || !passwordMatches || !ACTIVE_STATUS.equals(account.getStatus())) {
-            throw unauthorized();
-        }
+        validateCredentials(account, passwordMatches);
 
         UserProfileEntity profile = userProfileMapper.selectById(account.getUserId());
-        if (profile == null || !ACTIVE_STATUS.equals(profile.getStatus())) {
-            throw unauthorized();
-        }
+        validateActiveProfile(profile);
 
         String refreshToken = createRefreshToken();
         LocalDateTime now = now();
@@ -127,11 +123,8 @@ public class AuthenticationService {
 
         AccountEntity account = accountMapper.selectById(device.getUserId());
         UserProfileEntity profile = userProfileMapper.selectById(device.getUserId());
-        if (account == null || profile == null
-                || !ACTIVE_STATUS.equals(account.getStatus())
-                || !ACTIVE_STATUS.equals(profile.getStatus())) {
-            throw unauthorized();
-        }
+        validateActiveAccount(account);
+        validateActiveProfile(profile);
 
         String rotatedRefreshToken = createRefreshToken();
         int updated = userDeviceMapper.update(updateDevice(device, device.getPlatform(), device.getClientVersion(),
@@ -227,14 +220,45 @@ public class AuthenticationService {
     }
 
     private void validateLoginRequest(LoginRequestDTO request) {
-        if (request == null
+        boolean invalidRequest = request == null
                 || blankOrTooLong(request.account(), 64)
                 || blankOrTooLong(request.credential(), 72)
                 || blankOrTooLong(request.deviceId(), 128)
                 || blankOrTooLong(request.platform(), 24)
-                || (request.clientVersion() != null && request.clientVersion().length() > 64)) {
+                || (request.clientVersion() != null && request.clientVersion().length() > 64);
+        if (invalidRequest) {
             throw new BizException(ErrorCode.BAD_REQUEST);
         }
+    }
+
+    private void validateCredentials(AccountEntity account, boolean passwordMatches) {
+        if (account == null) {
+            throw unauthorized();
+        }
+        if (passwordMatches && ACTIVE_STATUS.equals(account.getStatus())) {
+            return;
+        }
+        throw unauthorized();
+    }
+
+    private void validateActiveAccount(AccountEntity account) {
+        if (account == null) {
+            throw unauthorized();
+        }
+        if (ACTIVE_STATUS.equals(account.getStatus())) {
+            return;
+        }
+        throw unauthorized();
+    }
+
+    private void validateActiveProfile(UserProfileEntity profile) {
+        if (profile == null) {
+            throw unauthorized();
+        }
+        if (ACTIVE_STATUS.equals(profile.getStatus())) {
+            return;
+        }
+        throw unauthorized();
     }
 
     private static boolean blankOrTooLong(String value, int maxLength) {
@@ -272,16 +296,17 @@ public class AuthenticationService {
     }
 
     private static void afterCommit(Runnable action) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+        boolean synchronizationActive = TransactionSynchronizationManager.isSynchronizationActive();
+        if (synchronizationActive) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
             action.run();
-            return;
         }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                action.run();
-            }
-        });
     }
 
     private LocalDateTime now() {

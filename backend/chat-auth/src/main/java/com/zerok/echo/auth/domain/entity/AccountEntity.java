@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-/** 由 chat-auth 模块管理的持久化账户凭据和账户状态。 */
+
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("user_account")

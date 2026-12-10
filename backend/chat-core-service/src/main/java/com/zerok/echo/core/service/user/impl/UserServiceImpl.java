@@ -17,7 +17,7 @@ public class UserServiceImpl implements UserService {
     private UserMapper userMapper;
 
     @Resource
-    private UserConverter userConverter; //注入MapStruct 转换器
+    private UserConverter userConverter;
 
     @Override
     public UserInfoVO getUserInfo(Long userId) {
@@ -29,7 +29,6 @@ public class UserServiceImpl implements UserService {
             throw new BizException(ErrorCode.NOT_FOUND);
         }
 
-        // 直接使用 MapStruct，不用自己 new VO 并 set 了
         return userConverter.toUserInfoVO(userEntity);
     }
 }

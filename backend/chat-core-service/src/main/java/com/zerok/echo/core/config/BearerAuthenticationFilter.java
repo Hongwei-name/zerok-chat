@@ -64,11 +64,12 @@ public class BearerAuthenticationFilter extends OncePerRequestFilter {
             TokenClaims claims = tokenCodec.verify(authorization.substring(BEARER_PREFIX.length()).trim());
             String activeSessionId = redisTemplate.opsForValue().get(
                     DeviceSessionKeys.redisKey(claims.userId(), claims.deviceId()));
-            if (!claims.sessionId().equals(activeSessionId)) {
+            if (claims.sessionId().equals(activeSessionId)) {
+                request.setAttribute(AUTHENTICATED_USER_ID_ATTRIBUTE, claims.userId());
+            } else {
                 writeUnauthorized(response);
                 return;
             }
-            request.setAttribute(AUTHENTICATED_USER_ID_ATTRIBUTE, claims.userId());
         } catch (BizException exception) {
             writeUnauthorized(response);
             return;

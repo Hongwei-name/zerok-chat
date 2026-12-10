@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
 import lombok.Data;
 
-/** 由核心服务管理的持久化消息字段。 */
+
 @Data
 @TableName("messages")
 public class MessageEntity {
