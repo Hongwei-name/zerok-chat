@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Messages — Apple Design UI Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            apple: {
+              blue: '#007AFF',
+              blueHover: '#0066D6',
+              lightBg: '#F5F5F7',
+              lightCard: '#FFFFFF',
+              lightBubble: '#F2F2F7',
+              lightText: '#1D1D1F',
+              lightSecondary: '#86868B',
+              darkBg: '#000000',
+              darkSidebar: '#1C1C1E',
+              darkCard: '#000000',
+              darkBubble: '#2C2C2E',
+              darkText: '#F5F5F7',
+              darkSecondary: '#8E8E93',
+            }
+          },
+          fontFamily: {
+            sans: [
+              '-apple-system',
+              'BlinkMacSystemFont',
+              '"SF Pro Display"',
+              '"SF Pro Text"',
+              '"PingFang SC"',
+              '"Hiragino Sans GB"',
+              '"Microsoft YaHei"',
+              'sans-serif'
+            ]
+          },
+          boxShadow: {
+            'apple-window': '0 24px 64px rgba(0, 0, 0, 0.08), 0 0 1px rgba(0, 0, 0, 0.14)',
+            'apple-window-dark': '0 24px 64px rgba(0, 0, 0, 0.65), 0 0 1px rgba(255, 255, 255, 0.18)',
+            'apple-pill': '0 2px 12px rgba(0, 0, 0, 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 全局Apple抗锯齿与排版微调 */
+    * {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: -0.011em;
+    }
+
+    /* 隐藏原生滚动条并定制极简 Apple 细滚动条 */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(134, 134, 139, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(134, 134, 139, 0.45);
+    }
+
+    /* 磨砂玻璃效果 */
+    .glass-sidebar {
+      background: rgba(245, 245, 247, 0.78);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+    }
+    .dark .glass-sidebar {
+      background: rgba(28, 28, 30, 0.78);
+    }
+
+    .glass-header {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+    .dark .glass-header {
+      background: rgba(18, 18, 20, 0.82);
+    }
+
+    /* iMessage 风格气泡圆角收敛 */
+    .bubble-incoming {
+      border-radius: 18px 18px 18px 5px;
+    }
+    .bubble-outgoing {
+      border-radius: 18px 18px 5px 18px;
+    }
+
+    /* 正在输入跳动动画 */
+    @keyframes typingDot {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+      30% { transform: translateY(-3.5px); opacity: 1; }
+    }
+    .typing-dot:nth-child(1) { animation: typingDot 1.3s infinite ease-in-out 0s; }
+    .typing-dot:nth-child(2) { animation: typingDot 1.3s infinite ease-in-out 0.18s; }
+    .typing-dot:nth-child(3) { animation: typingDot 1.3s infinite ease-in-out 0.36s; }
+
+    /* 消息出现微动画 */
+    @keyframes msgFadeIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-animate {
+      animation: msgFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* iOS 风格 Switch 开关 */
+    .ios-switch {
+      transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ios-switch-thumb {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-[#ECECEE] dark:bg-[#0B0B0D] text-apple-lightText dark:text-apple-darkText min-h-screen w-full flex items-center justify-center p-0 sm:p-4 md:p-8 transition-colors duration-300 select-none overflow-hidden">
+
+  <!-- 极简浮动提示 Toast（替代 alert） -->
+  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="px-4 py-2 rounded-full bg-white/90 dark:bg-[#2C2C2E]/90 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.08] shadow-lg text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-[#007AFF]"></span>
+      <span id="toast-text">操作成功</span>
+    </div>
+  </div>
+
+  <!-- macOS Sequoia 主窗口容器（超大连续圆角 24px） -->
+  <main class="w-full max-w-[1240px] h-screen sm:h-[88vh] sm:max-h-[860px] bg-white dark:bg-black sm:rounded-[24px] shadow-apple-window dark:shadow-apple-window-dark border border-black/[0.06] dark:border-white/[0.08] flex overflow-hidden transition-colors duration-300 relative">
+
+    <!-- 1. 最左侧：极简窄导航栏 (macOS Window Controls + 导航切换) -->
+    <nav class="w-[68px] shrink-0 glass-sidebar border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col items-center justify-between py-5 z-20">
+      <!-- 顶部窗口控制圆点 & 个人头像 -->
+      <div class="flex flex-col items-center gap-6">
+        <!-- macOS 经典窗口控制圆点（Hover 显示微图标，克制高级） -->
+        <div class="group flex items-center gap-[7px] py-1" title="窗口控制">
+          <span class="w-[11px] h-[11px] rounded-full bg-[#D1D1D6] dark:bg-[#3A3A3C] group-hover:bg-[#FF5F56] transition-colors duration-200"></span>
+          <span class="w-[11px] h-[11px] rounded-full bg-[#D1D1D6] dark:bg-[#3A3A3C] group-hover:bg-[#FFBD2E] transition-colors duration-200"></span>
+          <span class="w-[11px] h-[11px] rounded-full bg-[#D1D1D6] dark:bg-[#3A3A3C] group-hover:bg-[#27C93F] transition-colors duration-200"></span>
+        </div>
+
+        <!-- 当前用户极简单色头像 -->
+        <button onclick="showToast('当前状态：在线 · iCloud 已同步')" class="relative w-9 h-9 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] flex items-center justify-center text-xs font-semibold tracking-tight shadow-sm hover:scale-105 transition-transform">
+          Me
+          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#007AFF] ring-2 ring-[#F5F5F7] dark:ring-[#1C1C1E]"></span>
+        </button>
+
+        <!-- 线性功能导航图标 (1.5px stroke) -->
+        <div class="flex flex-col items-center gap-3 mt-1">
+          <!-- 信息 (激活态) -->
+          <button onclick="switchNav(this, '信息')" class="nav-btn w-10 h-10 rounded-[12px] bg-black/[0.06] dark:bg-white/[0.1] text-[#007AFF] flex items-center justify-center transition-all" title="信息">
+            <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+          </button>
+
+          <!-- 通讯录 -->
+          <button onclick="switchNav(this, '通讯录')" class="nav-btn w-10 h-10 rounded-[12px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center justify-center transition-all" title="通讯录">
+            <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </button>
+
+          <!-- 归档文件 -->
+          <button onclick="switchNav(this, '共享文件')" class="nav-btn w-10 h-10 rounded-[12px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center justify-center transition-all" title="共享文件">
+            <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 底部：深浅色模式一键切换 + 设置 -->
+      <div class="flex flex-col items-center gap-3">
+        <!-- 浅色/深色模式切换按钮 -->
+        <button id="theme-toggle" onclick="toggleTheme()" class="w-10 h-10 rounded-[12px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center justify-center transition-all" title="切换深浅色外观">
+          <!-- 太阳图标 (深色模式下显示) -->
+          <svg id="icon-sun" class="hidden dark:block w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <!-- 月亮图标 (浅色模式下显示) -->
+          <svg id="icon-moon" class="block dark:hidden w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <!-- 设置按钮 -->
+        <button onclick="showToast('偏好设置：端到端加密已开启')" class="w-10 h-10 rounded-[12px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center justify-center transition-all" title="设置">
+          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 2. 左侧会话列表栏（磨砂质感，宽度 300px） -->
+    <aside id="sidebar-panel" class="w-full sm:w-[300px] shrink-0 glass-sidebar border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col z-10">
+      <!-- 顶部大标题 + 新建信息线性图标 -->
+      <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+        <h1 class="text-[22px] font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">信息</h1>
+        <button onclick="createNewDraft()" class="w-8 h-8 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#007AFF] flex items-center justify-center transition-colors" title="新建信息">
+          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 胶囊形搜索框 -->
+      <div class="px-4 pb-3">
+        <div class="relative flex items-center">
+          <svg class="w-[15px] h-[15px] text-[#86868B] absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="搜索联系人或消息"
+            oninput="filterConversations(this.value)"
+            class="w-full h-[34px] pl-9 pr-8 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 transition-all"
+          />
+          <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-white">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 置顶快速访问栏 (Pinned Contacts - 极简单色圆环设计) -->
+      <div class="px-4 pt-1 pb-3 border-b border-black/[0.05] dark:border-white/[0.06]">
+        <div class="flex items-center justify-between gap-2" id="pinned-list">
+          <!-- 由 JS 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- 会话列表区 -->
+      <div id="conversation-list" class="flex-1 overflow-y-auto px-2.5 py-2 space-y-0.5">
+        <!-- 由 JS 动态渲染 -->
+      </div>
+    </aside>
+
+    <!-- 3. 右侧主聊天区域（纯白 / 纯黑背景） -->
+    <section id="chat-area" class="hidden sm:flex flex-1 flex-col bg-white dark:bg-black relative min-w-0">
+
+      <!-- 顶部玻璃态悬浮顶栏 (Header) -->
+      <header class="h-[64px] px-6 glass-header border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between shrink-0 z-10">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- 移动端返回按钮 -->
+          <button onclick="backToMobileList()" class="sm:hidden -ml-2 p-1.5 text-[#007AFF] flex items-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+
+          <!-- 当前联系人单色头像 -->
+          <div id="header-avatar" class="w-9 h-9 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-center text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0">
+            林
+          </div>
+
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h2 id="header-name" class="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">林知夏</h2>
+              <svg class="w-3.5 h-3.5 text-[#86868B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+            <p id="header-status" class="text-[11.5px] text-[#86868B] flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#007AFF]"></span>
+              <span>在线 · iPhone 16 Pro</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- 右侧线性功能按钮组 (1.5px 细描边) -->
+        <div class="flex items-center gap-1.5">
+          <!-- 语音通话 -->
+          <button onclick="showToast('正在发起 FaceTime 音频通话...')" class="w-9 h-9 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-center transition-colors" title="FaceTime 音频">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </button>
+
+          <!-- 视频通话 -->
+          <button onclick="showToast('正在发起 FaceTime 视频通话...')" class="w-9 h-9 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-center transition-colors" title="FaceTime 视频">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="23 7 16 12 23 17 23 7"/>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+          </button>
+
+          <!-- 会话内搜索 -->
+          <button onclick="showToast('已定位至近期聊天记录')" class="w-9 h-9 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-center transition-colors" title="查找内容">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+
+          <div class="w-[1px] h-4 bg-black/[0.08] dark:bg-white/[0.1] mx-1"></div>
+
+          <!-- 展开/收起右侧详情抽屉 -->
+          <button id="drawer-toggle-btn" onclick="toggleDrawer()" class="w-9 h-9 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[#007AFF] flex items-center justify-center transition-colors" title="联系人详情">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- 中间消息流区域 -->
+      <div id="messages-container" class="flex-1 overflow-y-auto px-6 py-5 space-y-4 scroll-smooth">
+        <!-- 由 JS 动态渲染消息流 -->
+      </div>
+
+      <!-- 底部悬浮胶囊输入栏 -->
+      <div class="px-5 pb-5 pt-2 bg-gradient-to-t from-white via-white/95 to-transparent dark:from-black dark:via-black/95 dark:to-transparent shrink-0">
+        <div class="flex items-end gap-2.5 max-w-4xl mx-auto">
+          <!-- 左侧圆形加号附件按钮 -->
+          <button onclick="sendMockAttachment()" class="w-[38px] h-[38px] rounded-full bg-[#F2F2F7] dark:bg-[#1C1C1E] hover:bg-[#E5E5EA] dark:hover:bg-[#2C2C2E] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] flex items-center justify-center shrink-0 transition-colors" title="发送附件">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+
+          <!-- 全胶囊输入框容器 (9999px 圆角) -->
+          <div class="flex-1 min-h-[38px] rounded-[20px] bg-[#F2F2F7]/90 dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] focus-within:border-[#007AFF]/50 focus-within:bg-white dark:focus-within:bg-[#1C1C1E] shadow-apple-pill flex items-end px-3.5 py-1.5 transition-all">
+            <!-- 表情线性图标 -->
+            <button onclick="insertQuickEmoji()" class="p-1 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition-colors shrink-0 mb-0.5" title="插入表情符号">
+              <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                <line x1="15" y1="9" x2="15.01" y2="9"/>
+              </svg>
+            </button>
+
+            <!-- 自适应高度文本输入框 -->
+            <textarea
+              id="message-input"
+              rows="1"
+              placeholder="iMessage 信息"
+              oninput="autoResizeInput(this)"
+              onkeydown="handleInputKeydown(event)"
+              class="flex-1 max-h-[120px] bg-transparent border-none focus:outline-none text-[14px] leading-[22px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder-[#86868B] px-2.5 resize-none"
+            ></textarea>
+
+            <!-- 右侧语音输入线性图标 / 圆形蓝色发送按钮 -->
+            <div class="flex items-center gap-1 shrink-0 mb-0.5">
+              <button id="voice-btn" onclick="sendMockVoice()" class="p-1 text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition-colors" title="发送语音消息">
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="23"/>
+                  <line x1="8" y1="23" x2="16" y2="23"/>
+                </svg>
+              </button>
+
+              <button id="send-btn" onclick="sendMessage()" class="w-[26px] h-[26px] rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white flex items-center justify-center transition-all transform scale-95 opacity-40 pointer-events-none" title="发送">
+                <svg class="w-[14px] h-[14px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="19" x2="12" y2="5"/>
+                  <polyline points="5 12 12 5 19 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 右侧极简联系人信息抽屉 (可平滑展开/收起) -->
+    <aside id="detail-drawer" class="w-0 opacity-0 overflow-hidden glass-sidebar border-l border-black/[0.06] dark:border-white/[0.08] transition-all duration-300 ease-out shrink-0 flex flex-col">
+      <div class="w-[280px] p-6 flex flex-col h-full overflow-y-auto">
+        <!-- 顶部关闭按钮 -->
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-xs font-medium text-[#86868B] uppercase tracking-wider">详细信息</span>
+          <button onclick="toggleDrawer()" class="w-7 h-7 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#86868B] flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- 联系人居中大头像与身份 -->
+        <div class="flex flex-col items-center text-center pb-6 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <div id="drawer-avatar" class="w-16 h-16 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] shadow-sm flex items-center justify-center text-xl font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] mb-3">
+            林
+          </div>
+          <h3 id="drawer-name" class="text-[16px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">林知夏</h3>
+          <p id="drawer-role" class="text-[12px] text-[#86868B] mt-0.5">Apple Design Studio · 首席交互设计师</p>
+
+          <!-- 快捷操作胶囊按钮组 -->
+          <div class="grid grid-cols-3 gap-2 w-full mt-5">
+            <button onclick="showToast('正在呼叫...')" class="py-2.5 rounded-[12px] bg-white/80 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.1] border border-black/[0.05] dark:border-white/[0.06] flex flex-col items-center gap-1 transition-colors">
+              <svg class="w-4 h-4 text-[#007AFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+              <span class="text-[11px] text-[#1D1D1F] dark:text-[#F5F5F7]">语音</span>
+            </button>
+            <button onclick="showToast('正在开启视频...')" class="py-2.5 rounded-[12px] bg-white/80 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.1] border border-black/[0.05] dark:border-white/[0.06] flex flex-col items-center gap-1 transition-colors">
+              <svg class="w-4 h-4 text-[#007AFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7"/>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+              </svg>
+              <span class="text-[11px] text-[#1D1D1F] dark:text-[#F5F5F7]">视频</span>
+            </button>
+            <button onclick="showToast('已发送共享位置请求')" class="py-2.5 rounded-[12px] bg-white/80 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.1] border border-black/[0.05] dark:border-white/[0.06] flex flex-col items-center gap-1 transition-colors">
+              <svg class="w-4 h-4 text-[#007AFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              <span class="text-[11px] text-[#1D1D1F] dark:text-[#F5F5F7]">位置</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Apple 风格设置控件组 -->
+        <div class="py-5 space-y-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+          <div class="px-3.5 py-2.5 rounded-[12px] bg-white/80 dark:bg-white/[0.05] flex items-center justify-between">
+            <span class="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">隐藏提醒</span>
+            <button onclick="toggleSwitch(this, '隐藏提醒')" role="switch" aria-checked="false" class="ios-switch w-[42px] h-[24px] rounded-full bg-[#E5E5EA] dark:bg-[#3A3A3C] p-0.5 flex items-center">
+              <span class="ios-switch-thumb w-[20px] h-[20px] rounded-full bg-white shadow-sm transform translate-x-0"></span>
+            </button>
+          </div>
+
+          <div class="px-3.5 py-2.5 rounded-[12px] bg-white/80 dark:bg-white/[0.05] flex items-center justify-between">
+            <span class="text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7]">发送已读回执</span>
+            <button onclick="toggleSwitch(this, '已读回执')" role="switch" aria-checked="true" class="ios-switch w-[42px] h-[24px] rounded-full bg-[#007AFF] p-0.5 flex items-center">
+              <span class="ios-switch-thumb w-[20px] h-[20px] rounded-full bg-white shadow-sm transform translate-x-[18px]"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 共享文稿列表 -->
+        <div class="pt-5 flex-1">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-[#86868B]">共享文稿</span>
+            <span class="text-xs text-[#007AFF] cursor-pointer hover:underline" onclick="showToast('查看全部 12 个共享项目')">查看全部</span>
+          </div>
+
+          <div class="space-y-2">
+            <div onclick="showToast('正在预览：macOS_Sequoia_Design_Spec.pdf')" class="p-2.5 rounded-[12px] bg-white/80 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.09] border border-black/[0.04] dark:border-white/[0.05] flex items-center gap-3 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-[8px] bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">Design_System_v4.pdf</p>
+                <p class="text-[11px] text-[#86868B]">4.2 MB · 今天</p>
+              </div>
+            </div>
+
+            <div onclick="showToast('正在预览：Spatial_UI_Kit.sketch')" class="p-2.5 rounded-[12px] bg-white/80 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.09] border border-black/[0.04] dark:border-white/[0.05] flex items-center gap-3 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-[8px] bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">Iconography_1.5px.fig</p>
+                <p class="text-[11px] text-[#86868B]">12.8 MB · 昨天</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // 严格单色/低饱和极简联系人及聊天数据
+    const conversations = [
+      {
+        id: 'c1',
+        name: '林知夏',
+        avatar: '林',
+        role: 'Apple Design Studio · 首席交互设计师',
+        status: '在线 · iPhone 16 Pro',
+        time: '14:32',
+        unread: 0,
+        pinned: true,
+        autoReplies: [
+          '这个圆角曲率（24px）和磨砂通透感非常克制，完全符合原生 macOS 的直觉。',
+          '收到，我马上在 Figma 里同步更新 1.5px 线性图标规范。',
+          '没问题，下午三点我们直接 FaceTime 过一遍细节。'
+        ],
+        messages: [
+          { type: 'time', text: '今天 14:26' },
+          { id: 1, sender: 'them', kind: 'text', text: '下午好，新版极简聊天界面的视觉规范已经整理好了，整体只保留黑白灰和系统蓝。' },
+          { id: 2, sender: 'them', kind: 'file', fileName: 'Minimal_Chat_Spec_2026.pdf', fileSize: '4.2 MB · PDF 文稿' },
+          { id: 3, sender: 'me', kind: 'text', text: '收到了，磨砂玻璃的层次和 1.5px 线性图标看起来非常干净，没有任何多余的杂色。', read: true },
+          { id: 4, sender: 'them', kind: 'voice', duration: '0:14' },
+          { id: 5, sender: 'me', kind: 'text', text: '同意，连续圆角配合大留白让呼吸感提升了很多。', read: true }
+        ]
+      },
+      {
+        id: 'c2',
+        name: '陈默',
+        avatar: '陈',
+        role: '系统架构师 · CoreUI 团队',
+        status: '在线 · MacBook Pro',
+        time: '12:15',
+        unread: 2,
+        pinned: true,
+        autoReplies: [
+          '深色模式下的纯黑（#000000）与深空灰（#1C1C1E）对比度已经校准完毕。',
+          '好的，消息渲染帧率稳定在 120Hz。'
+        ],
+        messages: [
+          { type: 'time', text: '今天 12:10' },
+          { id: 1, sender: 'them', kind: 'text', text: '深浅色主题切换的过渡动画我已经调优好了，你可以点击左下角月亮图标试试效果。' },
+          { id: 2, sender: 'them', kind: 'text', text: '另外右侧详情抽屉也支持平滑展开和收起。' }
+        ]
+      },
+      {
+        id: 'c3',
+        name: 'Design Review 群组',
+        avatar: 'DR',
+        role: '6 位成员 · 核心设计评审组',
+        status: '6 位成员在线',
+        time: '昨天',
+        unread: 0,
+        pinned: true,
+        autoReplies: [
+          '苏砚：+1，这个信息密度刚刚好。',
+          '周野：已同步更新至最新原型库。'
+        ],
+        messages: [
+          { type: 'time', text: '昨天 18:40' },
+          { id: 1, sender: 'them', kind: 'text', text: '本周五的评审重点：聚焦交互反馈的细腻程度与字体排印层级。' },
+          { id: 2, sender: 'me', kind: 'text', text: '已准备好交互演示版本，随时可以开始。', read: true }
+        ]
+      },
+      {
+        id: 'c4',
+        name: '沈星河',
+        avatar: '沈',
+        role: '高级声音与动效设计师',
+        status: '15 分钟前在线',
+        time: '昨天',
+        unread: 0,
+        pinned: false,
+        autoReplies: [
+          '收到，新的发送音效和弹簧阻尼参数我稍后发你。'
+        ],
+        messages: [
+          { type: 'time', text: '昨天 15:20' },
+          { id: 1, sender: 'me', kind: 'text', text: '气泡弹出时的微弹簧曲线很顺滑，不会显得生硬。', read: true },
+          { id: 2, sender: 'them', kind: 'text', text: '我们参考了 iOS 18 原生键盘回弹的阻尼比。' }
+        ]
+      },
+      {
+        id: 'c5',
+        name: '顾清晏',
+        avatar: '顾',
+        role: '产品负责人 · Workspace',
+        status: '离线',
+        time: '星期二',
+        unread: 0,
+        pinned: false,
+        autoReplies: [
+          '非常棒，就按这个方向推进。'
+        ],
+        messages: [
+          { type: 'time', text: '星期二 09:45' },
+          { id: 1, sender: 'them', kind: 'text', text: '少即是多，把每一像素的干扰都去掉，工具本身就会隐形。' },
+          { id: 2, sender: 'me', kind: 'text', text: '完全认同。', read: true }
+        ]
+      }
+    ];
+
+    let activeConvId = 'c1';
+    let isDrawerOpen = false;
+    let isTyping = false;
+
+    // 初始化页面
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPinnedList();
+      renderConversationList();
+      renderMessages();
+      updateHeaderAndDrawer();
+    });
+
+    // 渲染置顶联系人圆环
+    function renderPinnedList() {
+      const pinnedContainer = document.getElementById('pinned-list');
+      const pinnedItems = conversations.filter(c => c.pinned);
+
+      pinnedContainer.innerHTML = pinnedItems.map(item => {
+        const isActive = item.id === activeConvId;
+        return `
+          <button onclick="selectConversation('${item.id}')" class="flex-1 flex flex-col items-center gap-1.5 py-1.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all group">
+            <div class="relative w-11 h-11 rounded-full flex items-center justify-center text-[13px] font-semibold transition-all ${
+              isActive
+                ? 'bg-[#007AFF] text-white shadow-sm ring-2 ring-[#007AFF]/30 ring-offset-2 ring-offset-[#F5F5F7] dark:ring-offset-[#1C1C1E]'
+                : 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] border border-black/[0.07] dark:border-white/[0.08]'
+            }">
+              ${item.avatar}
+              ${item.unread > 0 ? `<span class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#007AFF] ring-2 ring-[#F5F5F7] dark:ring-[#1C1C1E]"></span>` : ''}
+            </div>
+            <span class="text-[11px] truncate max-w-[68px] ${
+              isActive ? 'text-[#007AFF] font-medium' : 'text-[#86868B]'
+            }">${item.name.split(' ')[0]}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 渲染左侧会话列表
+    function renderConversationList(filterText = '') {
+      const listEl = document.getElementById('conversation-list');
+      const query = filterText.trim().toLowerCase();
+
+      const filtered = conversations.filter(c => {
+        if (!query) return true;
+        const nameMatch = c.name.toLowerCase().includes(query);
+        const msgMatch = c.messages.some(m => m.text && m.text.toLowerCase().includes(query));
+        return nameMatch || msgMatch;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-12 text-center text-[13px] text-[#86868B]">
+            未找到匹配的会话
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(conv => {
+        const isActive = conv.id === activeConvId;
+        const lastMsgObj = [...conv.messages].reverse().find(m => m.kind);
+        let previewText = '暂无消息';
+        if (lastMsgObj) {
+          if (lastMsgObj.kind === 'text') previewText = lastMsgObj.text;
+          if (lastMsgObj.kind === 'file') previewText = `[文稿] ${lastMsgObj.fileName}`;
+          if (lastMsgObj.kind === 'voice') previewText = `[语音信息] ${lastMsgObj.duration}`;
+        }
+
+        return `
+          <div onclick="selectConversation('${conv.id}')"
+            class="px-3 py-2.5 rounded-[12px] flex items-center gap-3 cursor-pointer transition-all ${
+              isActive
+                ? 'bg-[#007AFF] text-white shadow-sm'
+                : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+            }">
+            <!-- 未读蓝色小圆点（非选中态） -->
+            <div class="w-2 flex items-center justify-center shrink-0">
+              ${!isActive && conv.unread > 0 ? '<span class="w-2 h-2 rounded-full bg-[#007AFF]"></span>' : ''}
+            </div>
+
+            <!-- 极简单色头像 -->
+            <div class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-[13px] font-semibold ${
+              isActive
+                ? 'bg-white/20 text-white'
+                : 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] border border-black/[0.06] dark:border-white/[0.08]'
+            }">
+              ${conv.avatar}
+            </div>
+
+            <!-- 文本预览 -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[14px] font-semibold truncate ${
+                  isActive ? 'text-white' : 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+                }">${conv.name}</span>
+                <span class="text-[11.5px] shrink-0 ${
+                  isActive ? 'text-white/80' : 'text-[#86868B]'
+                }">${conv.time}</span>
+              </div>
+              <p class="text-[12.5px] truncate mt-0.5 ${
+                isActive ? 'text-white/85' : 'text-[#86868B]'
+              }">${previewText}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 切换当前会话
+    function selectConversation(id) {
+      activeConvId = id;
+      const conv = conversations.find(c => c.id === id);
+      if (conv) conv.unread = 0;
+
+      renderPinnedList();
+      renderConversationList(document.getElementById('search-input').value);
+      renderMessages();
+      updateHeaderAndDrawer();
+
+      // 移动端适配：隐藏左侧列表，展示聊天区
+      if (window.innerWidth < 640) {
+        document.getElementById('sidebar-panel').classList.add('hidden');
+        document.getElementById('chat-area').classList.remove('hidden');
+        document.getElementById('chat-area').classList.add('flex');
+      }
+    }
+
+    // 移动端返回列表
+    function backToMobileList() {
+      document.getElementById('sidebar-panel').classList.remove('hidden');
+      document.getElementById('chat-area').classList.add('hidden');
+      document.getElementById('chat-area').classList.remove('flex');
+    }
+
+    // 更新顶栏和右侧抽屉信息
+    function updateHeaderAndDrawer() {
+      const conv = conversations.find(c => c.id === activeConvId);
+      if (!conv) return;
+
+      document.getElementById('header-avatar').textContent = conv.avatar;
+      document.getElementById('header-name').textContent = conv.name;
+      document.getElementById('header-status').innerHTML = isTyping
+        ? `<span class="w-1.5 h-1.5 rounded-full bg-[#007AFF] animate-pulse"></span><span class="text-[#007AFF]">正在输入...</span>`
+        : `<span class="w-1.5 h-1.5 rounded-full bg-[#007AFF]"></span><span>${conv.status}</span>`;
+
+      document.getElementById('drawer-avatar').textContent = conv.avatar;
+      document.getElementById('drawer-name').textContent = conv.name;
+      document.getElementById('drawer-role').textContent = conv.role;
+    }
+
+    // 渲染消息流
+    function renderMessages() {
+      const container = document.getElementById('messages-container');
+      const conv = conversations.find(c => c.id === activeConvId);
+      if (!conv) return;
+
+      let html = conv.messages.map((msg, index) => {
+        if (msg.type === 'time') {
+          return `
+            <div class="flex justify-center my-3">
+              <span class="text-[11px] font-medium text-[#86868B] px-2.5 py-0.5 rounded-full">
+                ${msg.text}
+              </span>
+            </div>
+          `;
+        }
+
+        const isMe = msg.sender === 'me';
+        const isLastOutgoing = isMe && index === conv.messages.length - 1;
+
+        // 气泡内部内容构建
+        let innerContent = '';
+        if (msg.kind === 'text') {
+          innerContent = `<p class="text-[14px] leading-[1.48] whitespace-pre-wrap break-words">${escapeHtml(msg.text)}</p>`;
+        } else if (msg.kind === 'file') {
+          innerContent = `
+            <div onclick="showToast('正在打开文件：${msg.fileName}')" class="flex items-center gap-3 py-0.5 cursor-pointer min-w-[210px]">
+              <div class="w-9 h-9 rounded-[10px] ${isMe ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7]'} flex items-center justify-center shrink-0">
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-medium truncate">${escapeHtml(msg.fileName)}</p>
+                <p class="text-[11px] ${isMe ? 'text-white/75' : 'text-[#86868B]'} mt-0.5">${msg.fileSize}</p>
+              </div>
+            </div>
+          `;
+        } else if (msg.kind === 'voice') {
+          // 纯单色线性声波纹
+          const bars = [35, 65, 90, 50, 80, 100, 60, 40, 75, 95, 55, 45, 85, 60, 35, 70, 50, 30];
+          innerContent = `
+            <div onclick="showToast('正在播放语音消息 (${msg.duration})')" class="flex items-center gap-2.5 py-0.5 cursor-pointer min-w-[175px]">
+              <div class="w-6 h-6 rounded-full ${isMe ? 'bg-white/20 text-white' : 'bg-[#007AFF] text-white'} flex items-center justify-center shrink-0">
+                <svg class="w-3 h-3 ml-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+              </div>
+              <div class="flex items-center gap-[2.5px] h-5 flex-1">
+                ${bars.map(h => `
+                  <span class="w-[1.5px] rounded-full ${isMe ? 'bg-white/85' : 'bg-[#1D1D1F]/70 dark:bg-[#F5F5F7]/75'}" style="height: ${Math.max(22, h)}%"></span>
+                `).join('')}
+              </div>
+              <span class="text-[11px] font-medium tabular-nums ${isMe ? 'text-white/85' : 'text-[#86868B]'}">${msg.duration}</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} msg-animate">
+            <div class="max-w-[76%] sm:max-w-[65%] px-4 py-2.5 ${
+              isMe
+                ? 'bg-[#007AFF] text-white bubble-outgoing shadow-xs'
+                : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] bubble-incoming'
+            }">
+              ${innerContent}
+            </div>
+            ${isLastOutgoing && msg.read ? `
+              <span class="text-[10.5px] text-[#86868B] mt-1 mr-1 font-medium">已读</span>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // 如果对方正在输入，追加 Apple 风格呼吸气泡
+      if (isTyping) {
+        html += `
+          <div class="flex items-start msg-animate">
+            <div class="px-4 py-3 bg-[#F2F2F7] dark:bg-[#2C2C2E] bubble-incoming flex items-center gap-1.5">
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-[#86868B]"></span>
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-[#86868B]"></span>
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-[#86868B]"></span>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // 发送文本消息并触发模拟对方回复
+    function sendMessage() {
+      const input = document.getElementById('message-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const conv = conversations.find(c => c.id === activeConvId);
+      if (!conv) return;
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      conv.messages.push({
+        id: Date.now(),
+        sender: 'me',
+        kind: 'text',
+        text: text,
+        read: false
+      });
+      conv.time = timeStr;
+
+      input.value = '';
+      autoResizeInput(input);
+      renderMessages();
+      renderConversationList(document.getElementById('search-input').value);
+
+      // 模拟已读与自动回复
+      setTimeout(() => {
+        const lastMsg = conv.messages[conv.messages.length - 1];
+        if (lastMsg && lastMsg.sender === 'me') {
+          lastMsg.read = true;
+          renderMessages();
+        }
+      }, 600);
+
+      setTimeout(() => {
+        isTyping = true;
+        updateHeaderAndDrawer();
+        renderMessages();
+      }, 900);
+
+      setTimeout(() => {
+        isTyping = false;
+        const replies = conv.autoReplies || ['收到，已同步。'];
+        const replyText = replies[Math.floor(Math.random() * replies.length)];
+        conv.messages.push({
+          id: Date.now() + 1,
+          sender: 'them',
+          kind: 'text',
+          text: replyText
+        });
+        updateHeaderAndDrawer();
+        renderMessages();
+        renderConversationList(document.getElementById('search-input').value);
+      }, 2200);
+    }
+
+    // 发送模拟文件附件
+    function sendMockAttachment() {
+      const conv = conversations.find(c => c.id === activeConvId);
+      if (!conv) return;
+
+      conv.messages.push({
+        id: Date.now(),
+        sender: 'me',
+        kind: 'file',
+        fileName: 'Apple_UI_Prototype_v2.fig',
+        fileSize: '6.8 MB · 设计稿',
+        read: true
+      });
+      conv.time = '刚刚';
+      renderMessages();
+      renderConversationList();
+      showToast('已发送文稿附件');
+    }
+
+    // 发送模拟语音消息
+    function sendMockVoice() {
+      const conv = conversations.find(c => c.id === activeConvId);
+      if (!conv) return;
+
+      conv.messages.push({
+        id: Date.now(),
+        sender: 'me',
+        kind: 'voice',
+        duration: '0:08',
+        read: true
+      });
+      conv.time = '刚刚';
+      renderMessages();
+      renderConversationList();
+      showToast('已发送语音信息');
+    }
+
+    // 插入单色克制符号
+    function insertQuickEmoji() {
+      const input = document.getElementById('message-input');
+      input.value += ' ';
+      input.focus();
+      autoResizeInput(input);
+    }
+
+    // 输入框自适应高度 & 发送按钮激活状态
+    function autoResizeInput(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+
+      const sendBtn = document.getElementById('send-btn');
+      if (el.value.trim().length > 0) {
+        sendBtn.classList.remove('opacity-40', 'pointer-events-none', 'scale-95');
+        sendBtn.classList.add('opacity-100', 'scale-100');
+      } else {
+        sendBtn.classList.add('opacity-40', 'pointer-events-none', 'scale-95');
+        sendBtn.classList.remove('opacity-100', 'scale-100');
+      }
+    }
+
+    // 回车发送（Shift+Enter 换行）
+    function handleInputKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    // 搜索过滤
+    function filterConversations(val) {
+      const clearBtn = document.getElementById('clear-search');
+      if (val.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderConversationList(val);
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      filterConversations('');
+      input.focus();
+    }
+
+    // 新建信息聚焦输入框
+    function createNewDraft() {
+      const input = document.getElementById('message-input');
+      input.focus();
+      showToast('新信息草稿已就绪');
+    }
+
+    // 切换右侧详情抽屉
+    function toggleDrawer() {
+      const drawer = document.getElementById('detail-drawer');
+      const btn = document.getElementById('drawer-toggle-btn');
+      isDrawerOpen = !isDrawerOpen;
+
+      if (isDrawerOpen) {
+        drawer.classList.remove('w-0', 'opacity-0');
+        drawer.classList.add('w-[280px]', 'opacity-100');
+        btn.classList.add('bg-[#007AFF]/10');
+      } else {
+        drawer.classList.add('w-0', 'opacity-0');
+        drawer.classList.remove('w-[280px]', 'opacity-100');
+        btn.classList.remove('bg-[#007AFF]/10');
+      }
+    }
+
+    // 切换浅色 / 深色模式
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      showToast(isDark ? '已切换至深色外观' : '已切换至浅色外观');
+    }
+
+    // 左侧导航栏切换反馈
+    function switchNav(btn, label) {
+      document.querySelectorAll('.nav-btn').forEach(el => {
+        el.classList.remove('bg-black/[0.06]', 'dark:bg-white/[0.1]', 'text-[#007AFF]');
+        el.classList.add('text-[#86868B]');
+      });
+      btn.classList.remove('text-[#86868B]');
+      btn.classList.add('bg-black/[0.06]', 'dark:bg-white/[0.1]', 'text-[#007AFF]');
+      showToast(`当前视图：${label}`);
+    }
+
+    // iOS 风格开关交互
+    function toggleSwitch(btn, label) {
+      const checked = btn.getAttribute('aria-checked') === 'true';
+      const next = !checked;
+      btn.setAttribute('aria-checked', String(next));
+      const thumb = btn.querySelector('.ios-switch-thumb');
+
+      if (next) {
+        btn.classList.remove('bg-[#E5E5EA]', 'dark:bg-[#3A3A3C]');
+        btn.classList.add('bg-[#007AFF]');
+        thumb.classList.remove('translate-x-0');
+        thumb.classList.add('translate-x-[18px]');
+      } else {
+        btn.classList.add('bg-[#E5E5EA]', 'dark:bg-[#3A3A3C]');
+        btn.classList.remove('bg-[#007AFF]');
+        thumb.classList.add('translate-x-0');
+        thumb.classList.remove('translate-x-[18px]');
+      }
+      showToast(`${label}：${next ? '已开启' : '已关闭'}`);
+    }
+
+    // 顶部玻璃态轻提示
+    let toastTimer = null;
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      toastText.textContent = text;
+
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2000);
+    }
+
+    // HTML 转义防止 XSS
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
