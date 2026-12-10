@@ -38,30 +38,30 @@ const RegisterForm = defineAsyncComponent(() => import('./RegisterForm.vue'))
   min-height: 100dvh;
   place-items: center;
   overflow: hidden;
-  padding: 48px 20px;
+  padding: 40px 20px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background:
-    radial-gradient(ellipse at 12% 18%, rgb(64 158 255 / 9%), transparent 34%),
-    radial-gradient(ellipse at 88% 82%, rgb(109 135 255 / 8%), transparent 32%),
-    #f5f7fb;
+    radial-gradient(ellipse at 14% 12%, rgb(228 236 244 / 72%), transparent 38%),
+    radial-gradient(ellipse at 86% 88%, rgb(227 240 234 / 54%), transparent 36%),
+    #f3f4f6;
 }
 
 .auth-card {
   position: relative;
   z-index: 1;
   width: min(100%, 456px);
-  padding: 38px 40px 24px;
-  border: 1px solid rgb(226 232 241 / 90%);
-  border-radius: 22px;
-  background: rgb(255 255 255 / 94%);
-  box-shadow: 0 24px 70px rgb(34 55 90 / 10%);
-  backdrop-filter: blur(18px);
+  padding: 34px 38px 28px;
+  border: 1px solid rgb(17 17 20 / 5%);
+  border-radius: 28px;
+  background: rgb(255 255 255 / 91%);
+  box-shadow: 0 18px 48px rgb(17 17 20 / 7%);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 30px;
+  gap: 14px;
+  margin-bottom: 25px;
 }
 
 .brand-mark {
@@ -70,46 +70,55 @@ const RegisterForm = defineAsyncComponent(() => import('./RegisterForm.vue'))
   height: 48px;
   flex: 0 0 48px;
   place-items: center;
-  border-radius: 15px;
-  background: linear-gradient(145deg, #409eff, #4777e8);
-  box-shadow: 0 9px 22px rgb(64 158 255 / 24%);
-  color: #fff;
-  font-size: 24px;
-  font-weight: 700;
+  border: 1px solid rgb(17 17 20 / 5%);
+  border-radius: 17px;
+  background: #f4f4f6;
+  color: #111114;
+  font-size: 22px;
+  font-weight: 650;
 }
 
 h1 {
   margin: 0;
-  color: #202b3c;
-  font-size: 24px;
+  color: #111114;
+  font-size: 26px;
   font-weight: 650;
-  letter-spacing: 0.2px;
 }
 
 .auth-tabs :deep(.el-tabs__header) {
-  margin-bottom: 23px;
+  margin-bottom: 24px;
 }
 
 .auth-tabs :deep(.el-tabs__nav-wrap::after) {
-  height: 1px;
-  background: #edf0f5;
+  height: 0;
+  background: transparent;
+}
+
+.auth-tabs :deep(.el-tabs__nav) {
+  width: 100%;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f4f6;
 }
 
 .auth-tabs :deep(.el-tabs__item) {
-  height: 44px;
-  color: #8993a2;
-  font-size: 15px;
+  height: 40px;
+  border-radius: 999px;
+  color: #63636a;
+  font-size: 14px;
   font-weight: 550;
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
 .auth-tabs :deep(.el-tabs__item.is-active) {
-  color: #347fe0;
+  border-radius: 999px;
+  background: #111114;
+  color: #fff;
 }
 
 .auth-tabs :deep(.el-tabs__active-bar) {
-  height: 2px;
-  border-radius: 2px;
-  background: #409eff;
+  display: none;
 }
 
 @media (max-width: 520px) {
@@ -118,16 +127,12 @@ h1 {
   }
 
   .auth-card {
-    padding: 30px 24px 20px;
-    border-radius: 18px;
-  }
-
-  .brand {
-    gap: 13px;
+    padding: 28px 22px 24px;
+    border-radius: 26px;
   }
 
   h1 {
-    font-size: 18px;
+    font-size: 24px;
   }
 }
 </style>

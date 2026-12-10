@@ -123,44 +123,46 @@ async function submitRegistration() {
 
 .register-form :deep(.el-form-item__label) {
   padding-bottom: 6px;
-  color: #465368;
+  color: #63636a;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 550;
 }
 
 .register-form :deep(.el-input__wrapper) {
-  min-height: 44px;
-  border-radius: 10px;
-  background: #f8faff;
-  box-shadow: 0 0 0 1px #e8edf5 inset;
+  min-height: 52px;
+  border-radius: 16px;
+  background: #f4f4f6;
+  box-shadow: 0 0 0 1px rgb(17 17 20 / 5%) inset;
 }
 
 .register-form :deep(.el-input__wrapper.is-focus) {
   background: #fff;
-  box-shadow: 0 0 0 1px #409eff inset, 0 0 0 3px rgb(64 158 255 / 10%);
+  box-shadow: 0 0 0 1px rgb(17 17 20 / 34%) inset;
 }
 
 .submit-button {
   width: 100%;
-  height: 46px;
+  height: 52px;
   margin-top: 3px;
   border: 0;
-  border-radius: 10px;
-  background: linear-gradient(105deg, #409eff, #477ee8);
-  box-shadow: 0 8px 18px rgb(64 139 239 / 22%);
+  border-radius: 999px;
+  background: #111114;
+  box-shadow: 0 6px 16px rgb(17 17 20 / 12%);
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: 1px;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .submit-button:hover {
-  background: linear-gradient(105deg, #5aabff, #5b8bed);
+  background: #29292d;
+  box-shadow: 0 8px 18px rgb(17 17 20 / 16%);
 }
 
 .form-hint {
   margin: 13px 0 0;
-  color: #9aa3b0;
-  font-size: 11px;
+  color: #9c9ca3;
+  font-size: 12px;
   line-height: 1.7;
   text-align: center;
 }

@@ -186,53 +186,59 @@ function getDeviceId() {
 
 <style scoped>
 .login-form :deep(.el-form-item) {
-  margin-bottom: 21px;
+  margin-bottom: 19px;
 }
 
 .login-form :deep(.el-form-item__label) {
-  padding-bottom: 7px;
-  color: #465368;
+  padding-bottom: 6px;
+  color: #63636a;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 550;
 }
 
 .login-form :deep(.el-input__wrapper) {
-  min-height: 46px;
-  border-radius: 10px;
-  background: #f8faff;
-  box-shadow: 0 0 0 1px #e8edf5 inset;
-  transition: box-shadow 0.2s ease, background 0.2s ease;
+  min-height: 52px;
+  border-radius: 16px;
+  background: #f4f4f6;
+  box-shadow: 0 0 0 1px rgb(17 17 20 / 5%) inset;
+  transition: box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .login-form :deep(.el-input__wrapper.is-focus) {
   background: #fff;
-  box-shadow: 0 0 0 1px #409eff inset, 0 0 0 3px rgb(64 158 255 / 10%);
+  box-shadow: 0 0 0 1px rgb(17 17 20 / 34%) inset;
 }
 
 .login-form :deep(.el-input__inner) {
-  color: #273449;
+  color: #111114;
   font-size: 14px;
 }
 
 .login-form :deep(.el-input__inner::placeholder) {
-  color: #aab3c0;
+  color: #9c9ca3;
 }
 
 .submit-button {
   width: 100%;
-  height: 46px;
+  height: 52px;
   margin-top: 4px;
   border: 0;
-  border-radius: 10px;
-  background: linear-gradient(105deg, #409eff, #477ee8);
-  box-shadow: 0 8px 18px rgb(64 139 239 / 22%);
+  border-radius: 999px;
+  background: #111114;
+  box-shadow: 0 6px 16px rgb(17 17 20 / 12%);
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: 1px;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .submit-button:hover {
-  background: linear-gradient(105deg, #5aabff, #5b8bed);
+  background: #29292d;
+  box-shadow: 0 8px 18px rgb(17 17 20 / 16%);
 }
 
+.submit-button:focus-visible {
+  outline: 2px solid rgb(17 17 20 / 42%);
+  outline-offset: 3px;
+}
 </style>
