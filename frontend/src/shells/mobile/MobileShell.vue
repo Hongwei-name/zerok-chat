@@ -1,42 +1,493 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import ChatComposer from '../shared/ChatComposer.vue'
+import ChatConversationList from '../shared/ChatConversationList.vue'
+import ChatMessageList from '../shared/ChatMessageList.vue'
+import PinnedConversations from '../shared/PinnedConversations.vue'
+import {
+  appendLocalMessage,
+  createChatPreviews,
+  matchesConversationSearch,
+  type ChatConversationPreview,
+} from '../shared/chatFixtures'
+import { useDebouncedSearch } from '../shared/useDebouncedSearch'
+import { useAuthStore } from '../../core/stores/useAuthStore'
 
-const { t } = useI18n()
+type MobileTab = 'sessions' | 'contacts' | 'profile'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const conversations = ref(createChatPreviews())
+const searchQuery = ref('')
+const debouncedSearchQuery = useDebouncedSearch(searchQuery)
+const draft = ref('')
+
+const activeTab = computed<MobileTab>(() => {
+  if (route.path === '/m/tabs/contacts') {
+    return 'contacts'
+  }
+  if (route.path === '/m/tabs/profile') {
+    return 'profile'
+  }
+
+  return 'sessions'
+})
+
+const activeConversationId = computed(() => {
+  if (route.path.startsWith('/m/chat/') && typeof route.params.convId === 'string') {
+    return route.params.convId
+  }
+
+  return null
+})
+
+const activeConversation = computed<ChatConversationPreview | null>(
+  () => conversations.value.find((conversation) => conversation.convId === activeConversationId.value)
+    ?? null,
+)
+
+const filteredConversations = computed(() => {
+  const query = debouncedSearchQuery.value.trim()
+  if (query.length === 0) {
+    return conversations.value
+  }
+
+  return conversations.value.filter((conversation) =>
+    matchesConversationSearch(conversation, query),
+  )
+})
+
+const pinnedConversations = computed(() =>
+  filteredConversations.value.filter((conversation) => conversation.pinned),
+)
+
+const pageTitle = computed(() => {
+  if (activeTab.value === 'contacts') {
+    return '通讯录'
+  }
+  if (activeTab.value === 'profile') {
+    return '我的'
+  }
+
+  return '消息'
+})
+
+async function openConversation(conversationId: string) {
+  await router.push(`/m/chat/${encodeURIComponent(conversationId)}`)
+}
+
+async function returnToSessions() {
+  await router.push('/m/tabs/sessions')
+}
+
+async function selectTab(tab: MobileTab) {
+  await router.push(`/m/tabs/${tab}`)
+}
+
+function sendMessage() {
+  const conversation = activeConversation.value
+  const message = draft.value.trim()
+  if (conversation === null || message.length === 0) {
+    return
+  }
+
+  appendLocalMessage(conversation, message)
+  draft.value = ''
+}
 </script>
 
 <template>
   <main class="mobile-shell">
-    <section class="mobile-content">
-      <h1>{{ t('appName') }}</h1>
-      <p>{{ t('mobileShellReady') }}</p>
+    <section v-if="activeConversation" class="mobile-chat-page">
+      <header class="mobile-chat-header">
+        <button type="button" class="mobile-back" aria-label="返回消息" @click="returnToSessions">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <div class="mobile-chat-person">
+          <span class="mobile-chat-avatar" aria-hidden="true">
+            {{ activeConversation.avatar }}
+          </span>
+          <span class="mobile-chat-person-copy">
+            <span class="mobile-chat-name">{{ activeConversation.title }}</span>
+            <span class="mobile-chat-status">{{ activeConversation.status }}</span>
+          </span>
+        </div>
+      </header>
+
+      <div class="mobile-message-scroll">
+        <ChatMessageList :messages="activeConversation.messages" />
+      </div>
+
+      <div class="mobile-composer">
+        <ChatComposer v-model="draft" @send="sendMessage" />
+      </div>
     </section>
-    <nav class="mobile-tabs" aria-label="底部导航">
-      <RouterLink to="/m/tabs/sessions">消息</RouterLink>
-      <RouterLink to="/m/tabs/contacts">通讯录</RouterLink>
-      <RouterLink to="/m/tabs/profile">我的</RouterLink>
-    </nav>
+
+    <template v-else>
+      <section class="mobile-root-page">
+        <header class="mobile-page-header">
+          <h1>{{ pageTitle }}</h1>
+          <span v-if="activeTab === 'sessions'" class="session-count">
+            {{ conversations.length }}
+          </span>
+        </header>
+
+        <label v-if="activeTab === 'sessions'" class="mobile-search">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8" />
+            <path d="m16 16 4.5 4.5" />
+          </svg>
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="搜索会话"
+            aria-label="搜索会话"
+          />
+        </label>
+
+        <div v-if="activeTab === 'sessions'" class="mobile-pinned">
+          <PinnedConversations
+            :conversations="pinnedConversations"
+            :active-conversation-id="null"
+            @select="openConversation"
+          />
+        </div>
+
+        <div class="mobile-main-scroll">
+          <ChatConversationList
+            v-if="activeTab === 'sessions'"
+            :conversations="filteredConversations"
+            :active-conversation-id="null"
+            variant="mobile"
+            @select="openConversation"
+          />
+          <ChatConversationList
+            v-else-if="activeTab === 'contacts'"
+            :conversations="conversations"
+            :active-conversation-id="null"
+            variant="mobile"
+            @select="openConversation"
+          />
+          <section v-else class="mobile-profile-card">
+            <span class="profile-avatar" aria-hidden="true">回</span>
+            <span class="profile-copy">
+              <span class="profile-label">账号</span>
+              <span class="profile-user-id">{{ authStore.userId ?? '未登录' }}</span>
+            </span>
+          </section>
+        </div>
+      </section>
+
+      <nav class="mobile-tabs" aria-label="主导航">
+        <button
+          type="button"
+          :class="['mobile-tab', { 'is-active': activeTab === 'sessions' }]"
+          :aria-current="activeTab === 'sessions' ? 'page' : undefined"
+          @click="selectTab('sessions')"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.4-4.1A7.5 7.5 0 1 1 20 11.5Z" />
+          </svg>
+          <span>消息</span>
+        </button>
+        <button
+          type="button"
+          :class="['mobile-tab', { 'is-active': activeTab === 'contacts' }]"
+          :aria-current="activeTab === 'contacts' ? 'page' : undefined"
+          @click="selectTab('contacts')"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3.5 20v-1a5.5 5.5 0 0 1 11 0v1Zm13-10a3 3 0 1 0 0-6m1 9a5.5 5.5 0 0 1 3 5v1" />
+          </svg>
+          <span>通讯录</span>
+        </button>
+        <button
+          type="button"
+          :class="['mobile-tab', { 'is-active': activeTab === 'profile' }]"
+          :aria-current="activeTab === 'profile' ? 'page' : undefined"
+          @click="selectTab('profile')"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+          </svg>
+          <span>我的</span>
+        </button>
+      </nav>
+    </template>
   </main>
 </template>
 
 <style scoped>
 .mobile-shell {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  min-height: 100dvh;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 12% 10%, var(--color-air-ice-glow), transparent 36%),
+    radial-gradient(ellipse at 88% 90%, var(--color-air-mint-glow), transparent 34%),
+    var(--color-air);
+  color: var(--color-ink);
+  font-family: var(--font-family-system);
 }
 
-.mobile-content {
-  align-self: center;
-  justify-self: center;
-  text-align: center;
+.mobile-root-page {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+}
+
+.mobile-page-header {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 18px 20px 14px;
+}
+
+.mobile-page-header h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.session-count {
+  color: var(--color-titanium-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-search {
+  display: flex;
+  height: 42px;
+  align-items: center;
+  gap: 9px;
+  margin: 0 16px 16px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: var(--color-titanium);
+}
+
+.mobile-search svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.mobile-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.mobile-search input::placeholder {
+  color: var(--color-titanium-secondary);
+}
+
+.mobile-pinned {
+  min-width: 0;
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.mobile-main-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 16px 112px;
+}
+
+.mobile-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius-card-compact);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.profile-avatar {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  place-items: center;
+  border-radius: var(--radius-circle);
+  background: var(--color-tile);
+  color: var(--color-ink);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.profile-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.profile-label {
+  color: var(--color-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.profile-user-id {
+  color: var(--color-titanium);
+  font-size: 13px;
 }
 
 .mobile-tabs {
+  position: absolute;
+  z-index: 2;
+  right: 16px;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  left: 16px;
   display: flex;
-  justify-content: space-around;
-  padding: 16px 8px;
-  background: white;
-  border-top: 1px solid var(--color-border);
+  min-height: 62px;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.mobile-tab {
+  display: flex;
+  min-width: 0;
+  min-height: 50px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-titanium);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.mobile-tab.is-active {
+  background: var(--color-ink);
+  color: var(--color-inverse-text);
+}
+
+.mobile-tab svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.mobile-chat-page {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-chat-header {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--color-surface);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.mobile-back {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.mobile-back svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.mobile-chat-person {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobile-chat-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: var(--radius-circle);
+  background: var(--color-tile);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mobile-chat-person-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.mobile-chat-name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-chat-status {
+  color: var(--color-titanium);
+  font-size: 12px;
+}
+
+.mobile-message-scroll {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.mobile-composer {
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom, 0px));
 }
 </style>

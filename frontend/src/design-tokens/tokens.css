@@ -27,6 +27,10 @@
   --radius-card-compact: 26px;
   --radius-control: 16px;
   --radius-brand-mark: 17px;
+  --radius-message: 20px;
+  --radius-message-tail: 6px;
+  --radius-circle: 50%;
+  --radius-none: 0;
   --radius-pill: 999px;
   --shadow-inset-hairline: 0 0 0 1px var(--color-hairline) inset;
   --shadow-inset-focus: 0 0 0 1px var(--color-focus) inset;
