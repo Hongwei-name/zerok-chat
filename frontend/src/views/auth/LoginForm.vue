@@ -191,31 +191,31 @@ function getDeviceId() {
 
 .login-form :deep(.el-form-item__label) {
   padding-bottom: 6px;
-  color: #63636a;
+  color: var(--color-titanium);
   font-size: 13px;
   font-weight: 550;
 }
 
 .login-form :deep(.el-input__wrapper) {
   min-height: 52px;
-  border-radius: 16px;
-  background: #f4f4f6;
-  box-shadow: 0 0 0 1px rgb(17 17 20 / 5%) inset;
+  border-radius: var(--radius-control);
+  background: var(--color-tile);
+  box-shadow: var(--shadow-inset-hairline);
   transition: box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .login-form :deep(.el-input__wrapper.is-focus) {
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(17 17 20 / 34%) inset;
+  background: var(--color-surface-solid);
+  box-shadow: var(--shadow-inset-focus);
 }
 
 .login-form :deep(.el-input__inner) {
-  color: #111114;
+  color: var(--color-ink);
   font-size: 14px;
 }
 
 .login-form :deep(.el-input__inner::placeholder) {
-  color: #9c9ca3;
+  color: var(--color-titanium-secondary);
 }
 
 .submit-button {
@@ -223,22 +223,22 @@ function getDeviceId() {
   height: 52px;
   margin-top: 4px;
   border: 0;
-  border-radius: 999px;
-  background: #111114;
-  box-shadow: 0 6px 16px rgb(17 17 20 / 12%);
-  color: #fff;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  box-shadow: var(--shadow-action);
+  color: var(--color-inverse-text);
   font-size: 14px;
   font-weight: 600;
   transition: background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .submit-button:hover {
-  background: #29292d;
-  box-shadow: 0 8px 18px rgb(17 17 20 / 16%);
+  background: var(--color-ink-hover);
+  box-shadow: var(--shadow-action-hover);
 }
 
 .submit-button:focus-visible {
-  outline: 2px solid rgb(17 17 20 / 42%);
+  outline: 2px solid var(--color-focus-outline);
   outline-offset: 3px;
 }
 </style>

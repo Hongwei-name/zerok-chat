@@ -1,138 +1,177 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref } from 'vue'
-import { ElTabPane, ElTabs } from 'element-plus'
-import 'element-plus/theme-chalk/el-tab-pane.css'
-import 'element-plus/theme-chalk/el-tabs.css'
-import LoginForm from './LoginForm.vue'
+import { useDeviceShell } from '../../core/composables/useDeviceShell'
+import AuthFormPanel from './AuthFormPanel.vue'
 
-const activeTab = ref('login')
-const RegisterForm = defineAsyncComponent(() => import('./RegisterForm.vue'))
+const { isMobile } = useDeviceShell()
 </script>
 
 <template>
-  <main class="auth-page">
-    <section class="auth-card" aria-labelledby="auth-title">
-      <header class="brand">
-        <div class="brand-mark" aria-hidden="true">回</div>
-        <div>
-          <h1 id="auth-title">回声</h1>
-        </div>
-      </header>
+  <main v-if="isMobile" class="auth-page mobile-auth-page">
+    <header class="mobile-brand">
+      <div class="brand-mark" aria-hidden="true">回</div>
+      <h1>回声</h1>
+    </header>
 
-      <ElTabs v-model="activeTab" class="auth-tabs" stretch>
-        <ElTabPane label="登录" name="login">
-          <LoginForm />
-        </ElTabPane>
-        <ElTabPane label="注册" name="register" lazy>
-          <RegisterForm />
-        </ElTabPane>
-      </ElTabs>
+    <section class="mobile-form-card" aria-label="登录或注册">
+      <AuthFormPanel />
+    </section>
+  </main>
+
+  <main v-else class="auth-page desktop-auth-page">
+    <section class="desktop-auth-shell">
+      <aside class="desktop-brand-panel">
+        <div class="desktop-brand">
+          <div class="desktop-brand-mark" aria-hidden="true">回</div>
+          <h1>回声</h1>
+        </div>
+      </aside>
+
+      <section class="desktop-form-panel" aria-label="登录或注册">
+        <div class="desktop-form-content">
+          <AuthFormPanel />
+        </div>
+      </section>
     </section>
   </main>
 </template>
 
 <style scoped>
 .auth-page {
-  position: relative;
-  display: grid;
   min-height: 100dvh;
-  place-items: center;
-  overflow: hidden;
-  padding: 40px 20px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-family-system);
   background:
-    radial-gradient(ellipse at 14% 12%, rgb(228 236 244 / 72%), transparent 38%),
-    radial-gradient(ellipse at 86% 88%, rgb(227 240 234 / 54%), transparent 36%),
-    #f3f4f6;
+    radial-gradient(ellipse at 14% 12%, var(--color-air-ice-glow), transparent 38%),
+    radial-gradient(ellipse at 86% 88%, var(--color-air-mint-glow), transparent 36%),
+    var(--color-air);
 }
 
-.auth-card {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 456px);
-  padding: 34px 38px 28px;
-  border: 1px solid rgb(17 17 20 / 5%);
-  border-radius: 28px;
-  background: rgb(255 255 255 / 91%);
-  box-shadow: 0 18px 48px rgb(17 17 20 / 7%);
+.mobile-auth-page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: clamp(36px, 8vh, 64px);
+  padding: max(32px, env(safe-area-inset-top, 0px)) 20px
+    max(24px, env(safe-area-inset-bottom, 0px));
 }
 
-.brand {
+.mobile-brand {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 25px;
+  gap: 12px;
 }
 
 .brand-mark {
   display: grid;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   place-items: center;
-  border: 1px solid rgb(17 17 20 / 5%);
-  border-radius: 17px;
-  background: #f4f4f6;
-  color: #111114;
-  font-size: 22px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-brand-mark);
+  background: var(--color-tile);
+  color: var(--color-ink);
+  font-size: 19px;
   font-weight: 650;
 }
 
-h1 {
+.mobile-brand h1,
+.desktop-brand h1 {
   margin: 0;
-  color: #111114;
-  font-size: 26px;
+  color: var(--color-ink);
   font-weight: 650;
 }
 
-.auth-tabs :deep(.el-tabs__header) {
-  margin-bottom: 24px;
+.mobile-brand h1 {
+  font-size: 22px;
 }
 
-.auth-tabs :deep(.el-tabs__nav-wrap::after) {
-  height: 0;
-  background: transparent;
+.mobile-form-card {
+  align-self: start;
+  width: min(100%, 440px);
+  justify-self: center;
+  padding: 26px 22px 24px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card-compact);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
-.auth-tabs :deep(.el-tabs__nav) {
+.desktop-auth-page {
+  display: grid;
+  place-items: center;
+  padding: 48px;
+}
+
+.desktop-auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  width: min(100%, 1000px);
+  min-height: 600px;
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.desktop-brand-panel {
+  display: grid;
+  place-items: center;
+  padding: 48px;
+  background: var(--color-tile);
+}
+
+.desktop-brand {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.desktop-brand-mark {
+  display: grid;
+  width: 84px;
+  height: 84px;
+  place-items: center;
+  border: 1px solid var(--color-hairline);
+  border-radius: 28px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 38px;
+  font-weight: 650;
+}
+
+.desktop-brand h1 {
+  font-size: 40px;
+}
+
+.desktop-form-panel {
+  display: grid;
+  align-items: center;
+  padding: 56px clamp(40px, 7vw, 76px);
+}
+
+.desktop-form-content {
   width: 100%;
-  padding: 4px;
-  border: 0;
-  border-radius: 999px;
-  background: #f4f4f6;
+  max-width: 380px;
+  margin-inline: auto;
 }
 
-.auth-tabs :deep(.el-tabs__item) {
-  height: 40px;
-  border-radius: 999px;
-  color: #63636a;
-  font-size: 14px;
-  font-weight: 550;
-  transition: color 0.18s ease, background-color 0.18s ease;
-}
-
-.auth-tabs :deep(.el-tabs__item.is-active) {
-  border-radius: 999px;
-  background: #111114;
-  color: #fff;
-}
-
-.auth-tabs :deep(.el-tabs__active-bar) {
-  display: none;
-}
-
-@media (max-width: 520px) {
-  .auth-page {
-    padding: 24px 16px;
+@media (max-width: 900px) and (min-width: 768px) {
+  .desktop-auth-page {
+    padding: 32px;
   }
 
-  .auth-card {
-    padding: 28px 22px 24px;
-    border-radius: 26px;
+  .desktop-auth-shell {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    min-height: 540px;
   }
 
-  h1 {
-    font-size: 24px;
+  .desktop-brand-panel {
+    padding: 32px;
+  }
+
+  .desktop-form-panel {
+    padding: 40px 32px;
   }
 }
 </style>

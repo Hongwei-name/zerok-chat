@@ -9,6 +9,31 @@
 
   --color-border: #e3e7ef;
   --color-muted: #737b89;
+  --color-air: #f3f4f6;
+  --color-air-ice-glow: rgb(228 236 244 / 72%);
+  --color-air-mint-glow: rgb(227 240 234 / 54%);
+  --color-surface: rgb(255 255 255 / 91%);
+  --color-surface-solid: #fff;
+  --color-tile: #f4f4f6;
+  --color-ink: #111114;
+  --color-titanium: #63636a;
+  --color-titanium-secondary: #9c9ca3;
+  --color-ink-hover: #29292d;
+  --color-hairline: rgb(17 17 20 / 5%);
+  --color-focus: rgb(17 17 20 / 34%);
+  --color-focus-outline: rgb(17 17 20 / 42%);
+  --color-inverse-text: #fff;
+  --radius-card: 28px;
+  --radius-card-compact: 26px;
+  --radius-control: 16px;
+  --radius-brand-mark: 17px;
+  --radius-pill: 999px;
+  --shadow-inset-hairline: 0 0 0 1px var(--color-hairline) inset;
+  --shadow-inset-focus: 0 0 0 1px var(--color-focus) inset;
+  --shadow-card: 0 18px 48px rgb(17 17 20 / 7%);
+  --shadow-action: 0 6px 16px rgb(17 17 20 / 12%);
+  --shadow-action-hover: 0 8px 18px rgb(17 17 20 / 16%);
+  --font-family-system: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 * {
