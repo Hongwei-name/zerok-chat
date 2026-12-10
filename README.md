@@ -39,7 +39,7 @@ docker compose ps
 | MinIO Console | <http://127.0.0.1:9001> |
 
 停止服务但保留数据可运行 `docker compose down`。删除本地数据卷则使用 `docker compose down -v`。
-已有数据库卷不会自动执行新迁移；升级时需按顺序手动应用尚未执行的迁移，例如：`mysql -h 127.0.0.1 -u root -p echo_chat < database/migrations/V5_authentication.sql`。
+已有数据库卷不会自动执行新迁移；升级时需按顺序手动应用尚未执行的迁移，例如：`mysql -h 127.0.0.1 -u root -p echo_chat < database/migrations/V5_authentication.sql`，然后应用 `database/migrations/V6_user_roles.sql`。
 
 ### 构建并启动后端
 
@@ -60,7 +60,7 @@ SPRING_DATASOURCE_PASSWORD="$MYSQL_PASSWORD" \
 java -jar backend/chat-business-api/target/chat-business-api-0.1.0-SNAPSHOT-exec.jar
 ```
 
-REST API 健康检查：<http://localhost:8080/api/v1/health>
+REST API 健康检查：<http://localhost:2002/api/v1/health>
 
 认证服务和核心服务分别监听 `2003` 和 `2004` 端口。它们必须使用同一个 `AUTH_ACCESS_TOKEN_SECRET`，并连接同一 Redis，以便核心服务验证设备会话是否仍有效：
 
@@ -91,9 +91,11 @@ set +a
 java -jar backend/chat-im-gateway/target/chat-im-gateway-0.1.0-SNAPSHOT.jar
 ```
 
-网关健康检查：<http://localhost:8081/actuator/health>
+网关健康检查：<http://localhost:2005/actuator/health>
 
 认证服务提供登录、刷新和退出接口。登录请求需要 `account`、`credential`、`deviceId`、`platform`，可选 `clientVersion`；refresh token 通过 HttpOnly、SameSite Cookie 返回并轮换。Access token 有效期默认 15 分钟。认证账户需关联 `users` 表中的用户记录，密码应以 BCrypt 哈希存入 `user_account`。目前未包含注册/找回密码接口，账户需要预先创建。
+
+管理 API 的 `/api/v1/admin/**` 路径要求有效的活跃登录会话及 `users.account_role = 'ADMIN'`。`GET /api/v1/admin/me` 可用于验证管理员访问。
 
 ### 启动前端
 
@@ -115,6 +117,6 @@ npm test
 
 ### 在 Codespaces 中预览
 
-Dev Container 会转发前端 `5173`、REST API `8080`、认证服务 `2003`、核心服务 `2004`、WebSocket 网关 `8081` 和 MinIO `9000–9001`。在 VS Code 的 **Ports** 面板复制前端转发地址即可用浏览器或手机访问。
+Dev Container 会转发前端 `5173`、REST API `2002`、认证服务 `2003`、核心服务 `2004`、WebSocket 网关 `2005` 和 MinIO `9000–9001`。在 VS Code 的 **Ports** 面板复制前端转发地址即可用浏览器或手机访问。
 
-这些转发端口设为 Public，知道链接的人都可以访问；请勿通过它们提供真实用户数据或生产凭据。MySQL 和 Redis 不会转发。
+前端 `5173`、REST API `2002`、认证服务 `2003`、核心服务 `2004`、WebSocket 网关 `2005` 和 MinIO `9000–9001` 均配置为 Public。知道链接的人都可以访问这些端口，请勿用于真实用户数据或生产凭据。实际可见性以 VS Code 的 **Ports** 面板为准。MySQL 和 Redis 未列入 `forwardPorts`，但 VS Code 可能根据监听状态自动转发，应确认其保持 Private。
