@@ -424,7 +424,13 @@ backend/
 - `message_reactions`：消息回应，按会话/消息/用户/回应码去重。
 - `user_devices` / `device_push_tokens`：设备会话、令牌吊销与推送令牌登记。
 - `media_objects`：上传对象元信息和异步扫描状态。
-- `friendships` / `audit_events`：好友关系与审计记录；关系状态流转需在社交专项中定稿。
+- `friendships` / `audit_events`：好友关系与审计记录。好友关系状态流转已定稿：
+  - `PENDING`：一方发起申请，`requested_by` 为发起方；双方先后互发申请时直接转为 `ACCEPTED`。
+  - `PENDING → ACCEPTED`：对方同意。
+  - `PENDING → REJECTED`：对方拒绝；被拒绝后任一方可重新发起，记录回到 `PENDING`。
+  - `ACCEPTED → DELETED`：任一方删除好友。
+  - `blocked_by_user_id` 非空表示已拉黑，可覆盖上述任一状态；拉黑期间对方不能发起申请，且双方不再出现在彼此通讯录中。
+  - 状态取值以 `com.zerok.echo.common.core.enums.FriendshipStatus` 为准，代码中禁止散落状态字符串。
 - schema 初始化由 `database/init/001_schema.sql` 一次性建立全部表结构；该文件是结构的唯一真源，不再使用版本迁移脚本，改动规则见 `database/README.md`。
 - 分表：单表超千万行后按 `conv_id` 哈希分库分表（如 16 库 × 64 表）或按月分区 + 冷热归档；建立 `uk_conv_seq (conv_id, seq)` 与 `uk_conv_sender_client_msg`。
 - 初始 schema：`database/init/001_schema.sql` 创建 `echo_chat` 数据库及全部业务表；当前尚未接入 Flyway/ORM，表结构直接演进在该文件上。
