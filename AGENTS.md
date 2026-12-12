@@ -136,3 +136,10 @@ Always begin every reply with the exact token [AGENTS_MD_LOADED].
 ## 10. 验证
 
 完成后运行第 8 节声明的成功标准；无法运行时明确说明原因，禁止声称「应该可以工作」。
+
+## 11. 数据库结构变更（全部【强制】）
+
+- 数据库结构的唯一真源是 `database/init/001_schema.sql`，规则细则见 `database/README.md`；动手前必须完整阅读该文件。
+- 任何结构变更（建表、删表、增删列、改列类型或长度、改默认值、加删索引、加删约束、改注释）都必须在同一次改动内完成三件事：更新 `database/init/001_schema.sql`、在 `database/README.md` 的「变更记录」追加一行、必要时同步 `docs/design.md` 的数据表章节。
+- 禁止只改本地数据库而不更新脚本；禁止把业务数据、测试数据或 `INSERT` 语句写进初始化脚本。
+- 交付时必须说明脚本与真实结构是否已比对一致，并给出比对方式或差异结果。

@@ -425,9 +425,9 @@ backend/
 - `user_devices` / `device_push_tokens`：设备会话、令牌吊销与推送令牌登记。
 - `media_objects`：上传对象元信息和异步扫描状态。
 - `friendships` / `audit_events`：好友关系与审计记录；关系状态流转需在社交专项中定稿。
-- schema 初始化由 `database/init/001_schema.sql` 建立基础消息模型，`database/migrations/V2__domain_support.sql` 补充设备、关系、推送、媒体与审计模型，`database/migrations/V3__message_reactions.sql` 添加消息回应；每个迁移只允许按版本顺序执行一次。
+- schema 初始化由 `database/init/001_schema.sql` 一次性建立全部表结构；该文件是结构的唯一真源，不再使用版本迁移脚本，改动规则见 `database/README.md`。
 - 分表：单表超千万行后按 `conv_id` 哈希分库分表（如 16 库 × 64 表）或按月分区 + 冷热归档；建立 `uk_conv_seq (conv_id, seq)` 与 `uk_conv_sender_client_msg`。
-- 初始 schema：`database/init/001_schema.sql` 创建 `echo_chat` 数据库及 `users`、`conversations`、`conversation_members`、`messages` 基础表；当前尚未接入 Flyway/ORM，表结构后续通过版本迁移演进。
+- 初始 schema：`database/init/001_schema.sql` 创建 `echo_chat` 数据库及全部业务表；当前尚未接入 Flyway/ORM，表结构直接演进在该文件上。
 
 ### 10.6 群聊权限模型
 

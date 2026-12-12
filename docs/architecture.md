@@ -26,13 +26,13 @@
 │       ├── router/
 │       └── shells/                  # 桌面与移动端界面壳
 ├── database/
-│   ├── init/001_schema.sql          # MySQL V1 初始表结构
-│   └── migrations/                 # V2/V3 领域扩展
+│   ├── init/001_schema.sql          # 全量表结构，结构的唯一真源
+│   └── README.md                    # 结构变更必须同步脚本与本文件
 ├── compose.yaml                    # 本地 MySQL / Redis / MinIO
 └── docs/                            # 架构与详细设计
 ```
 
-目录是工程边界，不代表其中所有业务能力均已实现。当前 REST API 和 WebSocket 网关可独立启动并提供健康检查；前端为壳层/基础设施骨架，数据库包含 V1–V3 schema，领域业务仍待实现。
+目录是工程边界，不代表其中所有业务能力均已实现。当前 REST API 和 WebSocket 网关可独立启动并提供健康检查；前端为壳层/基础设施骨架，数据库结构由 `database/init/001_schema.sql` 一次性建立，领域业务仍待实现。
 
 ## 1. 整体架构
 

@@ -41,7 +41,7 @@ docker compose up -d
 docker compose ps
 ```
 
-首次创建数据库卷时，Compose 会自动导入 MySQL schema 和迁移。服务地址：
+首次创建数据库卷时，Compose 会自动导入 `database/init/001_schema.sql`。服务地址：
 
 | 服务 | 地址 |
 |---|---|
@@ -51,7 +51,7 @@ docker compose ps
 | MinIO Console | <http://127.0.0.1:9001> |
 
 停止服务但保留数据可运行 `docker compose down`。删除本地数据卷则使用 `docker compose down -v`。
-已有数据库卷不会自动执行新迁移；升级时需按顺序手动应用尚未执行的迁移，例如：`mysql -h 127.0.0.1 -u root -p echo_chat < database/migrations/V5_authentication.sql`，然后应用 `database/migrations/V6_user_roles.sql`。
+已有数据库卷不会自动重新导入结构；修改表结构后需重建卷或手工执行 `ALTER`，并把最终结构同步回 `database/init/001_schema.sql`，规则见 `database/README.md`。
 
 ### 构建并启动后端
 

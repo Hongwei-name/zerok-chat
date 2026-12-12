@@ -15,9 +15,6 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
       - ./database/init/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
-      - ./database/migrations/V2__domain_support.sql:/docker-entrypoint-initdb.d/002_domain_support.sql:ro
-      - ./database/migrations/V3__message_reactions.sql:/docker-entrypoint-initdb.d/003_message_reactions.sql:ro
-      - ./database/migrations/V5_authentication.sql:/docker-entrypoint-initdb.d/005_authentication.sql:ro
     healthcheck:
       test:
         - CMD-SHELL
