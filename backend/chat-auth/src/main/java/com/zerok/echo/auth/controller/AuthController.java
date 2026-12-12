@@ -2,6 +2,7 @@ package com.zerok.echo.auth.controller;
 
 import com.zerok.echo.api.dto.LoginRequestDTO;
 import com.zerok.echo.api.vo.LoginResultVO;
+import com.zerok.echo.auth.dto.RegisterRequestDTO;
 import com.zerok.echo.auth.service.AuthSession;
 import com.zerok.echo.auth.service.AuthenticationService;
 import com.zerok.echo.common.core.exception.BizException;
@@ -10,6 +11,7 @@ import com.zerok.echo.common.core.result.Result;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
@@ -49,6 +51,15 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken(),
                         session.refreshExpiresInSeconds()).toString())
                 .body(Result.success(session.loginResult()));
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<Result<Void>> register(
+            @RequestBody RegisterRequestDTO request,
+            HttpServletRequest servletRequest) {
+        verifyOrigin(servletRequest);
+        authenticationService.register(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Result.ok());
     }
 
     @PostMapping("/refresh")

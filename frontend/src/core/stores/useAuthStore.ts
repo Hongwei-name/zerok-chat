@@ -41,6 +41,18 @@ export const useAuthStore = defineStore('auth', {
     clearSessionError() {
       this.sessionError = null
     },
+    async logout() {
+      const response = await fetch('/api/v1/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      })
+      if (!response.ok) {
+        throw new Error('Logout failed')
+      }
+
+      this.clearAuthenticatedUser()
+      this.sessionError = null
+    },
     async initializeSession() {
       if (this.isInitialized) {
         return

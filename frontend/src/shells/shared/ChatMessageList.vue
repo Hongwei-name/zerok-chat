@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
-import type { ChatPreviewMessage } from './chatFixtures'
+import type { ChatMessageView } from './chatTypes'
 
 const props = defineProps<{
-  messages: ChatPreviewMessage[]
+  messages: ChatMessageView[]
 }>()
 
 const messageList = ref<HTMLElement | null>(null)

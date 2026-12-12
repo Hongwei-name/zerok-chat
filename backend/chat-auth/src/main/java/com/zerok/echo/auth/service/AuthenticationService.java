@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.zerok.echo.api.dto.LoginRequestDTO;
 import com.zerok.echo.api.vo.LoginResultVO;
 import com.zerok.echo.api.vo.LoginUserVO;
+import com.zerok.echo.auth.dto.RegisterRequestDTO;
 import com.zerok.echo.auth.domain.entity.AccountEntity;
 import com.zerok.echo.auth.domain.entity.UserDeviceEntity;
 import com.zerok.echo.auth.domain.entity.UserProfileEntity;
@@ -17,6 +18,7 @@ import com.zerok.echo.common.core.exception.ErrorCode;
 import com.zerok.echo.common.security.DeviceSessionKeys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -102,6 +104,41 @@ public class AuthenticationService {
 
         activateSessionAfterCommit(account.getUserId(), request.deviceId(), sessionId(refreshToken));
         return session(account, profile, request.deviceId(), refreshToken);
+    }
+
+    @Transactional
+    public void register(RegisterRequestDTO request) {
+        validateRegistrationRequest(request);
+
+        AccountEntity existingAccount = accountMapper.selectOne(
+                new QueryWrapper<AccountEntity>().eq("account", request.account()));
+        Long existingUsernameCount = userProfileMapper.selectCount(
+                new QueryWrapper<UserProfileEntity>().eq("username", request.account()));
+        if (existingAccount != null || existingUsernameCount > 0) {
+            throw new BizException(ErrorCode.CONFLICT);
+        }
+
+        UserProfileEntity profile = new UserProfileEntity();
+        profile.setUsername(request.account());
+        profile.setNickname(request.account());
+        profile.setStatus(ACTIVE_STATUS);
+
+        AccountEntity account = new AccountEntity();
+        account.setAccount(request.account());
+        account.setPasswordHash(passwordEncoder.encode(request.credential()));
+        account.setStatus(ACTIVE_STATUS);
+
+        try {
+            if (userProfileMapper.insert(profile) != 1) {
+                throw new BizException(ErrorCode.INTERNAL_ERROR);
+            }
+            account.setUserId(profile.getUserId());
+            if (accountMapper.insert(account) != 1) {
+                throw new BizException(ErrorCode.INTERNAL_ERROR);
+            }
+        } catch (DuplicateKeyException exception) {
+            throw new BizException(ErrorCode.CONFLICT);
+        }
     }
 
     @Transactional
@@ -229,6 +266,16 @@ public class AuthenticationService {
                 || blankOrTooLong(request.deviceId(), 128)
                 || blankOrTooLong(request.platform(), 24)
                 || (request.clientVersion() != null && request.clientVersion().length() > 64);
+        if (invalidRequest) {
+            throw new BizException(ErrorCode.BAD_REQUEST);
+        }
+    }
+
+    private void validateRegistrationRequest(RegisterRequestDTO request) {
+        boolean invalidRequest = request == null
+                || blankOrTooLong(request.account(), 64)
+                || blankOrTooLong(request.credential(), 72)
+                || request.credential().length() < 8;
         if (invalidRequest) {
             throw new BizException(ErrorCode.BAD_REQUEST);
         }

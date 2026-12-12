@@ -1,25 +1,21 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
-import ChatComposer from '../shared/ChatComposer.vue'
 import ChatConversationList from '../shared/ChatConversationList.vue'
-import ChatMessageList from '../shared/ChatMessageList.vue'
-import {
-  appendLocalMessage,
-  createChatPreviews,
-  matchesConversationSearch,
-  type ChatConversationPreview,
-} from '../shared/chatFixtures'
+import type { ChatConversation } from '../shared/chatTypes'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useAuthStore } from '../../core/stores/useAuthStore'
+import { useContactStore } from '../../core/stores/useContactStore'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
-const conversations = ref(createChatPreviews())
+const contactStore = useContactStore()
+const conversations = ref<ChatConversation[]>([])
 const searchQuery = ref('')
 const debouncedSearchQuery = useDebouncedSearch(searchQuery)
-const draft = ref('')
+const isLoggingOut = ref(false)
 const searchInput = ref<HTMLInputElement | null>(null)
 const isDetailsOpen = ref(false)
 
@@ -32,7 +28,7 @@ const activeConversationId = computed(() => {
   return conversations.value[0]?.convId ?? null
 })
 
-const activeConversation = computed<ChatConversationPreview | null>(
+const activeConversation = computed<ChatConversation | null>(
   () => conversations.value.find((conversation) => conversation.convId === activeConversationId.value)
     ?? null,
 )
@@ -43,8 +39,9 @@ const filteredConversations = computed(() => {
     return conversations.value
   }
 
+  const normalizedQuery = query.toLocaleLowerCase()
   return conversations.value.filter((conversation) =>
-    matchesConversationSearch(conversation, query),
+    `${conversation.title} ${conversation.lastMessage}`.toLocaleLowerCase().includes(normalizedQuery),
   )
 })
 
@@ -56,15 +53,21 @@ function focusSearch() {
   searchInput.value?.focus()
 }
 
-function sendMessage() {
-  const conversation = activeConversation.value
-  const message = draft.value.trim()
-  if (conversation === null || message.length === 0) {
+async function logout() {
+  if (isLoggingOut.value) {
     return
   }
 
-  appendLocalMessage(conversation, message)
-  draft.value = ''
+  isLoggingOut.value = true
+  try {
+    await authStore.logout()
+    contactStore.clear()
+    await router.replace('/auth')
+  } catch {
+    ElMessage.error('退出失败，请重试')
+  } finally {
+    isLoggingOut.value = false
+  }
 }
 </script>
 
@@ -78,15 +81,17 @@ function sendMessage() {
             <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.4-4.1A7.5 7.5 0 1 1 20 11.5Z" />
           </svg>
         </RouterLink>
-        <span
+        <button
+          type="button"
           class="rail-account"
-          role="img"
           :aria-label="authStore.displayName ?? '账户'"
           :title="authStore.displayName ?? undefined"
+          :disabled="isLoggingOut"
+          @click="logout"
         >
           <img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" />
           <span v-else>{{ authStore.displayName?.slice(0, 1) ?? '回' }}</span>
-        </span>
+        </button>
       </nav>
 
       <aside class="desktop-sessions" aria-label="会话列表">
@@ -146,16 +151,11 @@ function sendMessage() {
           </div>
         </header>
 
-        <div class="desktop-message-scroll">
-          <ChatMessageList :messages="activeConversation.messages" />
-        </div>
-        <div class="desktop-composer">
-          <ChatComposer v-model="draft" @send="sendMessage" />
-        </div>
+        <div class="desktop-message-scroll"></div>
       </section>
 
       <section v-else class="desktop-empty-stage">
-        <p>选择一个会话</p>
+        <p>暂无会话</p>
       </section>
 
       <aside

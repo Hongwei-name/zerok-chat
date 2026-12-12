@@ -3,6 +3,8 @@ package com.zerok.echo.auth.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.zerok.echo.api.dto.LoginRequestDTO;
+import com.zerok.echo.auth.dto.RegisterRequestDTO;
+import com.zerok.echo.auth.domain.entity.AccountEntity;
 import com.zerok.echo.auth.domain.entity.AccountEntity;
 import com.zerok.echo.auth.domain.entity.UserDeviceEntity;
 import com.zerok.echo.auth.domain.entity.UserProfileEntity;
@@ -106,6 +108,52 @@ class AuthenticationServiceTest {
 
         verify(userDeviceMapper, never()).insert(any(UserDeviceEntity.class));
         verify(tokenService, never()).issueToken(any(), any(), any());
+    }
+
+    @Test
+    void registerCreatesProfileAndBcryptAccount() {
+        when(accountMapper.selectOne(any(QueryWrapper.class))).thenReturn(null);
+        when(userProfileMapper.selectCount(any(QueryWrapper.class))).thenReturn(0L);
+        when(userProfileMapper.insert(any(UserProfileEntity.class))).thenAnswer(invocation -> {
+            UserProfileEntity createdProfile = invocation.getArgument(0);
+            createdProfile.setUserId(19L);
+            return 1;
+        });
+        when(accountMapper.insert(any(AccountEntity.class))).thenReturn(1);
+
+        service.register(new RegisterRequestDTO("new-user", "correct-password"));
+
+        var profileCaptor = org.mockito.ArgumentCaptor.forClass(UserProfileEntity.class);
+        verify(userProfileMapper).insert(profileCaptor.capture());
+        assertEquals("new-user", profileCaptor.getValue().getUsername());
+        assertEquals("new-user", profileCaptor.getValue().getNickname());
+
+        var accountCaptor = org.mockito.ArgumentCaptor.forClass(AccountEntity.class);
+        verify(accountMapper).insert(accountCaptor.capture());
+        assertEquals(19L, accountCaptor.getValue().getUserId());
+        assertEquals("new-user", accountCaptor.getValue().getAccount());
+        assertEquals("ACTIVE", accountCaptor.getValue().getStatus());
+        assertNotEquals("correct-password", accountCaptor.getValue().getPasswordHash());
+        assertEquals(true, passwordEncoder.matches("correct-password", accountCaptor.getValue().getPasswordHash()));
+    }
+
+    @Test
+    void registerRejectsDuplicateAccount() {
+        when(accountMapper.selectOne(any(QueryWrapper.class))).thenReturn(account);
+
+        assertThrows(BizException.class,
+                () -> service.register(new RegisterRequestDTO("alice", "correct-password")));
+
+        verify(userProfileMapper, never()).insert(any(UserProfileEntity.class));
+        verify(accountMapper, never()).insert(any(AccountEntity.class));
+    }
+
+    @Test
+    void registerRejectsShortPassword() {
+        assertThrows(BizException.class,
+                () -> service.register(new RegisterRequestDTO("new-user", "short")));
+
+        verify(accountMapper, never()).selectOne(any(QueryWrapper.class));
     }
 
     @Test

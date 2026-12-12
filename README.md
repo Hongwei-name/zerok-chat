@@ -105,7 +105,7 @@ java -jar backend/chat-im-gateway/target/chat-im-gateway-0.1.0-SNAPSHOT.jar
 
 网关健康检查：<http://localhost:2005/actuator/health>
 
-认证服务提供登录、刷新和退出接口。登录请求需要 `account`、`credential`、`deviceId`、`platform`，可选 `clientVersion`；refresh token 通过 HttpOnly、SameSite Cookie 返回并轮换。Access token 有效期默认 15 分钟。认证账户需关联 `users` 表中的用户记录，密码应以 BCrypt 哈希存入 `user_account`。目前未包含注册/找回密码接口，账户需要预先创建。
+认证服务提供注册、登录、刷新和退出接口。注册使用 `POST /api/v1/auth/register`，需要 `account` 和至少 8 位的 `credential`；注册成功后使用登录接口创建会话。登录请求需要 `account`、`credential`、`deviceId`、`platform`，可选 `clientVersion`；refresh token 通过 HttpOnly、SameSite Cookie 返回并轮换。Access token 有效期默认 15 分钟。密码以 BCrypt 哈希存入 `user_account`。
 
 管理 API 的 `/api/v1/admin/**` 路径要求有效的活跃登录会话及 `users.account_role = 'ADMIN'`。`GET /api/v1/admin/me` 可用于验证管理员访问。
 

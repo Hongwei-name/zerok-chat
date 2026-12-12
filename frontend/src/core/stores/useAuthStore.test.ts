@@ -39,4 +39,31 @@ describe('useAuthStore', () => {
       credentials: 'include',
     })
   })
+
+  it('clears the authenticated user after server logout succeeds', async () => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ success: true })))
+    const authStore = useAuthStore()
+    authStore.setAuthenticatedUser('42', 'access-token', '用户', null)
+
+    await authStore.logout()
+
+    expect(authStore.isAuthenticated).toBe(false)
+    expect(authStore.isInitialized).toBe(true)
+    expect(fetch).toHaveBeenCalledWith('/api/v1/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    })
+  })
+
+  it('keeps the authenticated user when server logout fails', async () => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 503 })))
+    const authStore = useAuthStore()
+    authStore.setAuthenticatedUser('42', 'access-token', '用户', null)
+
+    await expect(authStore.logout()).rejects.toThrow('Logout failed')
+
+    expect(authStore.isAuthenticated).toBe(true)
+  })
 })

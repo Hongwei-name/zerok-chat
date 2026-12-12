@@ -15,7 +15,7 @@ const RegisterForm = defineAsyncComponent(() => import('./RegisterForm.vue'))
       <LoginForm />
     </ElTabPane>
     <ElTabPane label="注册" name="register" lazy>
-      <RegisterForm />
+      <RegisterForm @registered="activeTab = 'login'" />
     </ElTabPane>
   </ElTabs>
 </template>

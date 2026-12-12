@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import ChatComposer from '../shared/ChatComposer.vue'
 import ChatConversationList from '../shared/ChatConversationList.vue'
-import ChatMessageList from '../shared/ChatMessageList.vue'
 import ContactList from '../shared/ContactList.vue'
-import {
-  appendLocalMessage,
-  createChatPreviews,
-  matchesConversationSearch,
-  type ChatConversationPreview,
-} from '../shared/chatFixtures'
+import type { ChatConversation } from '../shared/chatTypes'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useContactStore } from '../../core/stores/useContactStore'
 import { useAuthStore } from '../../core/stores/useAuthStore'
@@ -23,10 +17,10 @@ const router = useRouter()
 const { t } = useI18n()
 const authStore = useAuthStore()
 const contactStore = useContactStore()
-const conversations = ref(createChatPreviews())
+const conversations = ref<ChatConversation[]>([])
 const searchQuery = ref('')
 const debouncedSearchQuery = useDebouncedSearch(searchQuery)
-const draft = ref('')
+const isLoggingOut = ref(false)
 
 const activeTab = computed<MobileTab>(() => {
   if (route.path === '/m/tabs/contacts') {
@@ -47,7 +41,7 @@ const activeConversationId = computed(() => {
   return null
 })
 
-const activeConversation = computed<ChatConversationPreview | null>(
+const activeConversation = computed<ChatConversation | null>(
   () => conversations.value.find((conversation) => conversation.convId === activeConversationId.value)
     ?? null,
 )
@@ -58,8 +52,9 @@ const filteredConversations = computed(() => {
     return conversations.value
   }
 
+  const normalizedQuery = query.toLocaleLowerCase()
   return conversations.value.filter((conversation) =>
-    matchesConversationSearch(conversation, query),
+    `${conversation.title} ${conversation.lastMessage}`.toLocaleLowerCase().includes(normalizedQuery),
   )
 })
 
@@ -103,15 +98,21 @@ async function selectTab(tab: MobileTab) {
   await router.push(`/m/tabs/${tab}`)
 }
 
-function sendMessage() {
-  const conversation = activeConversation.value
-  const message = draft.value.trim()
-  if (conversation === null || message.length === 0) {
+async function logout() {
+  if (isLoggingOut.value) {
     return
   }
 
-  appendLocalMessage(conversation, message)
-  draft.value = ''
+  isLoggingOut.value = true
+  try {
+    await authStore.logout()
+    contactStore.clear()
+    await router.replace('/auth')
+  } catch {
+    ElMessage.error('退出失败，请重试')
+  } finally {
+    isLoggingOut.value = false
+  }
 }
 </script>
 
@@ -135,13 +136,7 @@ function sendMessage() {
         </div>
       </header>
 
-      <div class="mobile-message-scroll">
-        <ChatMessageList :messages="activeConversation.messages" />
-      </div>
-
-      <div class="mobile-composer">
-        <ChatComposer v-model="draft" @send="sendMessage" />
-      </div>
+      <div class="mobile-message-scroll"></div>
     </section>
 
     <template v-else>
@@ -194,6 +189,14 @@ function sendMessage() {
                 {{ t('profile.account') }} · {{ authStore.userId }}
               </span>
             </span>
+            <button
+              type="button"
+              class="profile-logout"
+              :disabled="isLoggingOut"
+              @click="logout"
+            >
+              退出登录
+            </button>
           </section>
         </div>
       </section>
@@ -355,7 +358,26 @@ function sendMessage() {
 
 .profile-copy {
   display: grid;
+  min-width: 0;
+  flex: 1;
   gap: 4px;
+}
+
+.profile-logout {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-solid);
+  color: var(--color-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.profile-logout:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .profile-label {

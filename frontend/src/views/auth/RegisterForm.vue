@@ -17,8 +17,13 @@ import 'element-plus/theme-chalk/el-message.css'
 const ACCOUNT_MAX_LENGTH = 64
 const CREDENTIAL_MAX_LENGTH = 72
 const CREDENTIAL_MIN_LENGTH = 8
+const REGISTER_ENDPOINT = '/api/v1/auth/register'
 
 const formRef = ref<FormInstance>()
+const isSubmitting = ref(false)
+const emit = defineEmits<{
+  registered: []
+}>()
 const form = reactive({
   account: '',
   credential: '',
@@ -55,13 +60,42 @@ const rules: FormRules = {
 }
 
 async function submitRegistration() {
-  if (!formRef.value) {
+  if (!formRef.value || isSubmitting.value) {
     return
   }
 
   const isValid = await formRef.value.validate()
-  if (isValid) {
-    ElMessage.info('注册功能暂未开放')
+  if (!isValid) {
+    return
+  }
+
+  isSubmitting.value = true
+  try {
+    const response = await fetch(REGISTER_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        account: form.account,
+        credential: form.credential,
+      }),
+    })
+
+    if (response.status === 409) {
+      ElMessage.error('账号已存在')
+      return
+    }
+    if (!response.ok) {
+      ElMessage.error('注册失败，请检查账号和密码')
+      return
+    }
+
+    ElMessage.success('注册成功，请登录')
+    emit('registered')
+  } catch {
+    ElMessage.error('无法连接注册服务，请稍后重试')
+  } finally {
+    isSubmitting.value = false
   }
 }
 </script>
@@ -109,10 +143,15 @@ async function submitRegistration() {
       />
     </ElFormItem>
 
-    <ElButton class="submit-button" native-type="submit" type="primary" size="large">
+    <ElButton
+      class="submit-button"
+      native-type="submit"
+      type="primary"
+      size="large"
+      :loading="isSubmitting"
+    >
       创建账号
     </ElButton>
-    <p class="form-hint">注册功能暂未开放。</p>
   </ElForm>
 </template>
 
@@ -159,11 +198,4 @@ async function submitRegistration() {
   box-shadow: var(--shadow-action-hover);
 }
 
-.form-hint {
-  margin: 13px 0 0;
-  color: var(--color-titanium-secondary);
-  font-size: 12px;
-  line-height: 1.7;
-  text-align: center;
-}
 </style>

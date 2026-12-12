@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ChatConversationPreview } from './chatFixtures'
+import type { ChatConversation } from './chatTypes'
 
 defineProps<{
-  conversations: ChatConversationPreview[]
+  conversations: ChatConversation[]
   activeConversationId: string | null
   variant: 'desktop' | 'mobile'
 }>()
@@ -44,7 +44,7 @@ const emit = defineEmits<{
     </button>
   </div>
 
-  <p v-else class="conversation-empty">未找到会话</p>
+  <p v-else class="conversation-empty">暂无会话</p>
 </template>
 
 <style scoped>

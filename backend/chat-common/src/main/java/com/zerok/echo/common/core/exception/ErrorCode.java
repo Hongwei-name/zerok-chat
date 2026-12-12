@@ -11,6 +11,7 @@ public enum ErrorCode {
     UNAUTHORIZED("401", "Unauthorized", HttpStatus.UNAUTHORIZED),
     FORBIDDEN("403", "Forbidden", HttpStatus.FORBIDDEN),
     NOT_FOUND("404", "Not found", HttpStatus.NOT_FOUND),
+    CONFLICT("409", "Conflict", HttpStatus.CONFLICT),
     INTERNAL_ERROR("500", "Internal server error", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;
