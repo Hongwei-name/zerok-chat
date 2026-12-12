@@ -12,6 +12,7 @@ import com.zerok.echo.auth.mapper.AccountMapper;
 import com.zerok.echo.auth.mapper.UserDeviceMapper;
 import com.zerok.echo.auth.mapper.UserProfileMapper;
 import com.zerok.echo.auth.security.TokenService;
+import com.zerok.echo.common.core.enums.UserStatus;
 import com.zerok.echo.common.core.exception.BizException;
 import com.zerok.echo.common.security.DeviceSessionKeys;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,11 +54,11 @@ class AuthenticationServiceTest {
         account.setUserId(7L);
         account.setAccount("alice");
         account.setPasswordHash(passwordEncoder.encode("correct-password"));
-        account.setStatus("ACTIVE");
+        account.setStatus(UserStatus.ACTIVE);
         profile.setUserId(7L);
         profile.setUsername("alice");
         profile.setNickname("Alice");
-        profile.setStatus("ACTIVE");
+        profile.setStatus(UserStatus.ACTIVE);
         when(accountMapper.selectOne(any(QueryWrapper.class))).thenReturn(account);
         when(userProfileMapper.selectById(7L)).thenReturn(profile);
         when(tokenService.issueToken(eq(7L), eq("device-1"), anyString())).thenReturn("access-token");
@@ -132,7 +133,7 @@ class AuthenticationServiceTest {
         verify(accountMapper).insert(accountCaptor.capture());
         assertEquals(19L, accountCaptor.getValue().getUserId());
         assertEquals("new-user", accountCaptor.getValue().getAccount());
-        assertEquals("ACTIVE", accountCaptor.getValue().getStatus());
+        assertEquals(UserStatus.ACTIVE, accountCaptor.getValue().getStatus());
         assertNotEquals("correct-password", accountCaptor.getValue().getPasswordHash());
         assertEquals(true, passwordEncoder.matches("correct-password", accountCaptor.getValue().getPasswordHash()));
     }

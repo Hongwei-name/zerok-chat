@@ -13,6 +13,7 @@ import com.zerok.echo.auth.mapper.AccountMapper;
 import com.zerok.echo.auth.mapper.UserDeviceMapper;
 import com.zerok.echo.auth.mapper.UserProfileMapper;
 import com.zerok.echo.auth.security.TokenService;
+import com.zerok.echo.common.core.enums.UserStatus;
 import com.zerok.echo.common.core.exception.BizException;
 import com.zerok.echo.common.core.exception.ErrorCode;
 import com.zerok.echo.common.security.DeviceSessionKeys;
@@ -36,7 +37,6 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 public class AuthenticationService {
-    private static final String ACTIVE_STATUS = "ACTIVE";
 
     private final AccountMapper accountMapper;
     private final UserProfileMapper userProfileMapper;
@@ -121,12 +121,12 @@ public class AuthenticationService {
         UserProfileEntity profile = new UserProfileEntity();
         profile.setUsername(request.account());
         profile.setNickname(request.account());
-        profile.setStatus(ACTIVE_STATUS);
+        profile.setStatus(UserStatus.ACTIVE);
 
         AccountEntity account = new AccountEntity();
         account.setAccount(request.account());
         account.setPasswordHash(passwordEncoder.encode(request.credential()));
-        account.setStatus(ACTIVE_STATUS);
+        account.setStatus(UserStatus.ACTIVE);
 
         try {
             if (userProfileMapper.insert(profile) != 1) {
@@ -285,7 +285,7 @@ public class AuthenticationService {
         if (account == null) {
             throw unauthorized();
         }
-        if (passwordMatches && ACTIVE_STATUS.equals(account.getStatus())) {
+        if (passwordMatches && UserStatus.ACTIVE == account.getStatus()) {
             return;
         }
         throw unauthorized();
@@ -295,7 +295,7 @@ public class AuthenticationService {
         if (account == null) {
             throw unauthorized();
         }
-        if (ACTIVE_STATUS.equals(account.getStatus())) {
+        if (UserStatus.ACTIVE == account.getStatus()) {
             return;
         }
         throw unauthorized();
@@ -305,7 +305,7 @@ public class AuthenticationService {
         if (profile == null) {
             throw unauthorized();
         }
-        if (ACTIVE_STATUS.equals(profile.getStatus())) {
+        if (UserStatus.ACTIVE == profile.getStatus()) {
             return;
         }
         throw unauthorized();

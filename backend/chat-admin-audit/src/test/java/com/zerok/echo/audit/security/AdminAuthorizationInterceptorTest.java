@@ -1,6 +1,7 @@
 package com.zerok.echo.audit.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zerok.echo.common.core.enums.UserStatus;
 import com.zerok.echo.common.security.DeviceSessionKeys;
 import com.zerok.echo.common.security.JwtAccessTokenCodec;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,7 +49,7 @@ class AdminAuthorizationInterceptorTest {
 
     @Test
     void allowsActiveAdministrator() throws Exception {
-        when(jdbcTemplate.queryForObject(anyString(), eq(String.class), eq(USER_ID))).thenReturn("ADMIN");
+        when(jdbcTemplate.queryForObject(anyString(), eq(String.class), eq(USER_ID), eq(UserStatus.ACTIVE.getValue()))).thenReturn("ADMIN");
         MockHttpServletRequest request = request();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -60,7 +61,7 @@ class AdminAuthorizationInterceptorTest {
 
     @Test
     void rejectsActiveRegularUser() throws Exception {
-        when(jdbcTemplate.queryForObject(anyString(), eq(String.class), eq(USER_ID))).thenReturn("USER");
+        when(jdbcTemplate.queryForObject(anyString(), eq(String.class), eq(USER_ID), eq(UserStatus.ACTIVE.getValue()))).thenReturn("USER");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         boolean allowed = interceptor.preHandle(request(), response, new Object());
@@ -78,7 +79,7 @@ class AdminAuthorizationInterceptorTest {
 
         assertFalse(allowed);
         assertEquals(401, response.getStatus());
-        verify(jdbcTemplate, never()).queryForObject(anyString(), eq(String.class), eq(USER_ID));
+        verify(jdbcTemplate, never()).queryForObject(anyString(), eq(String.class), eq(USER_ID), eq(UserStatus.ACTIVE.getValue()));
     }
 
     private MockHttpServletRequest request() {

@@ -1,6 +1,7 @@
 package com.zerok.echo.audit.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zerok.echo.common.core.enums.UserStatus;
 import com.zerok.echo.common.core.exception.BizException;
 import com.zerok.echo.common.core.exception.ErrorCode;
 import com.zerok.echo.common.core.result.Result;
@@ -27,7 +28,7 @@ public class AdminAuthorizationInterceptor implements HandlerInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String ADMIN_ROLE = "ADMIN";
     private static final String ACCOUNT_ROLE_QUERY =
-            "SELECT account_role FROM users WHERE user_id = ? AND status = 'ACTIVE'";
+            "SELECT account_role FROM users WHERE user_id = ? AND status = ?";
 
     private final JwtAccessTokenCodec tokenCodec;
     private final ObjectMapper objectMapper;
@@ -89,7 +90,8 @@ public class AdminAuthorizationInterceptor implements HandlerInterceptor {
             Long userId) throws IOException {
         String accountRole;
         try {
-            accountRole = jdbcTemplate.queryForObject(ACCOUNT_ROLE_QUERY, String.class, userId);
+            accountRole = jdbcTemplate.queryForObject(ACCOUNT_ROLE_QUERY, String.class, userId,
+                    UserStatus.ACTIVE.getValue());
         } catch (EmptyResultDataAccessException exception) {
             writeFailure(response, ErrorCode.UNAUTHORIZED);
             return false;

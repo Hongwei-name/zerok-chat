@@ -18,9 +18,11 @@ public interface ContactMapper {
                     ELSE friendship.user_low_id
                 END
             WHERE (friendship.user_low_id = #{userId} OR friendship.user_high_id = #{userId})
-                AND friendship.status = 'ACCEPTED'
-                AND contact.status = 'ACTIVE'
+                AND friendship.status = #{acceptedStatus}
+                AND contact.status = #{activeStatus}
             ORDER BY contact.nickname ASC, contact.user_id ASC
             """)
-    List<ContactVO> listAcceptedContacts(@Param("userId") Long userId);
+    List<ContactVO> listAcceptedContacts(@Param("userId") Long userId,
+            @Param("acceptedStatus") String acceptedStatus,
+            @Param("activeStatus") String activeStatus);
 }

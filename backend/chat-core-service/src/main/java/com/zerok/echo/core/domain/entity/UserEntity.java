@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.zerok.echo.common.core.domain.BaseEntity;
+import com.zerok.echo.common.core.enums.UserStatus;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -19,7 +20,7 @@ public class UserEntity extends BaseEntity {
     private String username;
     private String nickname;
     private String avatarUrl;
-    private String status;
+    private UserStatus status;
     private String privacySettings;
     private LocalDateTime lastActiveAt;
 }

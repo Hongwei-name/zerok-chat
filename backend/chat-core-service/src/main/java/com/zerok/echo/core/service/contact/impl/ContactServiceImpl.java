@@ -1,5 +1,7 @@
 package com.zerok.echo.core.service.contact.impl;
 
+import com.zerok.echo.common.core.enums.FriendshipStatus;
+import com.zerok.echo.common.core.enums.UserStatus;
 import com.zerok.echo.core.domain.vo.ContactVO;
 import com.zerok.echo.core.mapper.ContactMapper;
 import com.zerok.echo.core.service.contact.ContactService;
@@ -17,6 +19,7 @@ public class ContactServiceImpl implements ContactService {
 
     @Override
     public List<ContactVO> listContacts(Long userId) {
-        return contactMapper.listAcceptedContacts(userId);
+        return contactMapper.listAcceptedContacts(userId,
+                FriendshipStatus.ACCEPTED.getValue(), UserStatus.ACTIVE.getValue());
     }
 }

@@ -2,6 +2,7 @@ package com.zerok.echo.auth.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.zerok.echo.common.core.domain.BaseEntity;
+import com.zerok.echo.common.core.enums.UserStatus;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.IdType;
 import lombok.Data;
@@ -16,5 +17,5 @@ public class AccountEntity extends BaseEntity {
     private Long userId;
     private String account;
     private String passwordHash;
-    private String status;
+    private UserStatus status;
 }

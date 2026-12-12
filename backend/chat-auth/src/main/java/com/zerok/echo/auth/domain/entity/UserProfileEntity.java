@@ -3,6 +3,7 @@ package com.zerok.echo.auth.domain.entity;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.zerok.echo.common.core.enums.UserStatus;
 import lombok.Data;
 
 @Data
@@ -13,5 +14,5 @@ public class UserProfileEntity {
     private String username;
     private String nickname;
     private String avatarUrl;
-    private String status;
+    private UserStatus status;
 }
