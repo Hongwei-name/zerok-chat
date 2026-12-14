@@ -34,7 +34,7 @@ class OpenApiConfigTest {
             .withUserConfiguration(TestApplication.class);
 
     @ParameterizedTest
-    @ValueSource(strings = {"dev", "test"})
+    @ValueSource(strings = {"default", "dev", "test"})
     void publishesGlobalBearerSecurityForEveryCoreApi(String profile) {
         contextRunner.withPropertyValues("spring.profiles.active=" + profile).run(context -> {
             assertThat(context.getStartupFailure()).isNull();
@@ -57,8 +57,8 @@ class OpenApiConfigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"default", "prod", "dev,prod", "prod,test"})
-    void disablesJsonAndUiOutsideExplicitDevelopmentProfiles(String profile) {
+    @ValueSource(strings = {"prod", "dev,prod", "prod,test"})
+    void disablesJsonAndUiInProduction(String profile) {
         contextRunner.withPropertyValues("spring.profiles.active=" + profile).run(context -> {
             assertThat(context.getStartupFailure()).isNull();
             assertDocumentationDisabled(MockMvcBuilders.webAppContextSetup(context).build());

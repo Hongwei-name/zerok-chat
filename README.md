@@ -112,7 +112,7 @@ java -jar backend/chat-im-gateway/target/chat-im-gateway-0.1.0-SNAPSHOT.jar
 ### 接口文档与调试
 
 后端使用 springdoc-openapi 2.8.9（Spring Boot 3.4.5）。文档仅包含 `/api/v1/**`。
-默认同时关闭 Swagger UI 和 OpenAPI JSON/YAML；上述本地启动命令显式选择 `dev`，以启用文档。
+默认同时开启 Swagger UI 和 OpenAPI JSON/YAML，无需指定 `dev` 即可访问文档。
 `test` 也显式启用；`prod` 同时关闭页面和 JSON，即使与 `dev` 或 `test` 混用也保持关闭。
 生产部署不要设置 `dev`/`test`，应选择 `--spring.profiles.active=prod`，不要用命令行或环境变量覆盖
 `springdoc.api-docs.enabled=false`、`springdoc.swagger-ui.enabled=false`。
@@ -127,7 +127,7 @@ java -jar backend/chat-im-gateway/target/chat-im-gateway-0.1.0-SNAPSHOT.jar
 | 媒体服务 | <http://localhost:2006/swagger-ui.html> | <http://localhost:2006/v3/api-docs> |
 | 推送服务 | <http://localhost:2007/swagger-ui.html> | <http://localhost:2007/v3/api-docs> |
 
-管理、媒体、推送独立启动时，同样在原来的 `java -jar` 命令末尾加 `--spring.profiles.active=dev`。
+管理、媒体、推送独立启动时，默认同样开启接口文档。
 媒体和推送目前只有控制器骨架，文档只展示已有的 HTTP 接口。WebSocket 网关没有引入 springdoc。
 
 在认证服务 Swagger UI 中调用注册/登录前，将文档页面的来源加入 `AUTH_ALLOWED_ORIGINS`，
