@@ -5,10 +5,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ChatConversationList from '../shared/ChatConversationList.vue'
 import ContactList from '../shared/ContactList.vue'
+import MobileFriendRequests from './MobileFriendRequests.vue'
 import type { ChatConversation } from '../shared/chatTypes'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useContactStore } from '../../core/stores/useContactStore'
 import { useAuthStore } from '../../core/stores/useAuthStore'
+import { useFriendRequestStore } from '../../core/stores/useFriendRequestStore'
 
 type MobileTab = 'sessions' | 'contacts' | 'profile'
 
@@ -21,6 +23,7 @@ const conversations = ref<ChatConversation[]>([])
 const searchQuery = ref('')
 const debouncedSearchQuery = useDebouncedSearch(searchQuery)
 const isLoggingOut = ref(false)
+const friendRequestsOpen = ref(false)
 
 const activeTab = computed<MobileTab>(() => {
   if (route.path === '/m/tabs/contacts') {
@@ -95,6 +98,7 @@ async function returnToSessions() {
 }
 
 async function selectTab(tab: MobileTab) {
+  friendRequestsOpen.value = false
   await router.push(`/m/tabs/${tab}`)
 }
 
@@ -107,6 +111,7 @@ async function logout() {
   try {
     await authStore.logout()
     contactStore.clear()
+    useFriendRequestStore().clear()
     await router.replace('/auth')
   } catch {
     ElMessage.error('退出失败，请重试')
@@ -139,8 +144,13 @@ async function logout() {
       <div class="mobile-message-scroll"></div>
     </section>
 
+    <MobileFriendRequests
+      v-else-if="activeTab === 'contacts' && friendRequestsOpen"
+      @back="friendRequestsOpen = false"
+    />
+
     <template v-else>
-      <section class="mobile-root-page">
+      <section class="mobile-root-page" :class="{ 'without-search': activeTab !== 'sessions' }">
         <header class="mobile-page-header">
           <h1>{{ pageTitle }}</h1>
           <span v-if="activeTab === 'sessions'" class="session-count">
@@ -169,13 +179,18 @@ async function logout() {
             variant="mobile"
             @select="openConversation"
           />
-          <ContactList
-            v-else-if="activeTab === 'contacts'"
-            :contacts="contactStore.contacts"
-            :status="contactStore.status"
-            :error-code="contactStore.errorCode"
-            @retry="loadContacts"
-          />
+          <template v-else-if="activeTab === 'contacts'">
+            <button type="button" class="friend-requests-entry" @click="friendRequestsOpen = true">
+              <span>好友申请</span>
+              <span aria-hidden="true">›</span>
+            </button>
+            <ContactList
+              :contacts="contactStore.contacts"
+              :status="contactStore.status"
+              :error-code="contactStore.errorCode"
+              @retry="loadContacts"
+            />
+          </template>
           <section v-else class="mobile-profile-card">
             <span class="profile-avatar" aria-hidden="true">
               <img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" />
@@ -263,6 +278,10 @@ async function logout() {
   padding-top: max(12px, env(safe-area-inset-top, 0px));
 }
 
+.mobile-root-page.without-search {
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
 .mobile-page-header {
   display: flex;
   align-items: baseline;
@@ -334,6 +353,22 @@ async function logout() {
   border-radius: var(--radius-card-compact);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
+}
+
+.friend-requests-entry {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 16px;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    cursor: pointer;
 }
 
 .profile-avatar {

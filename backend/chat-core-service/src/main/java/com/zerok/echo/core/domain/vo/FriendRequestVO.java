@@ -1,5 +1,7 @@
 package com.zerok.echo.core.domain.vo;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -10,6 +12,7 @@ public class FriendRequestVO {
     /**
      * 对方用户 ID
      */
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long userId;
 
     /**
@@ -30,6 +33,7 @@ public class FriendRequestVO {
     /**
      * 申请发起方用户 ID
      */
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long requestedBy;
 
     /**

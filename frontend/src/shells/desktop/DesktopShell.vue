@@ -8,6 +8,8 @@ import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useAuthStore } from '../../core/stores/useAuthStore'
 import { useContactStore } from '../../core/stores/useContactStore'
 import AddFriendModal from '../shared/AddFriendModal.vue'
+import DesktopFriendRequests from './DesktopFriendRequests.vue'
+import { useFriendRequestStore } from '../../core/stores/useFriendRequestStore'
 
 type DesktopNavTab = 'messages' | 'contacts'
 
@@ -76,6 +78,7 @@ async function logout() {
   try {
     await authStore.logout()
     contactStore.clear()
+    useFriendRequestStore().clear()
     await router.replace('/auth')
   } catch {
     ElMessage.error('退出失败，请重试')
@@ -208,9 +211,7 @@ async function logout() {
           </div>
         </header>
 
-        <div class="desktop-message-scroll desktop-empty-stage">
-          <p>暂无好友申请</p>
-        </div>
+        <DesktopFriendRequests />
       </section>
 
       <section v-else-if="activeConversation" class="desktop-chat-stage">

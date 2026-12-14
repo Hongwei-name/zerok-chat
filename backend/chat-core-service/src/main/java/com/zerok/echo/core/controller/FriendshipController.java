@@ -55,7 +55,7 @@ public class FriendshipController {
      * @return 操作结果
      */
     @PostMapping("/requests/{applicantUserId}/accept")
-    public Result<Void> acceptFriendRequest(@PathVariable Long applicantUserId) {
+    public Result<Void> acceptFriendRequest(@PathVariable("applicantUserId") Long applicantUserId) {
         Long currentUserId = resolveCurrentUserId();
         friendshipService.acceptFriendRequest(currentUserId, applicantUserId);
         return Result.ok();
@@ -66,7 +66,7 @@ public class FriendshipController {
      * @return 操作结果
      */
     @PostMapping("/requests/{applicantUserId}/reject")
-    public Result<Void> rejectFriendRequest(@PathVariable Long applicantUserId) {
+    public Result<Void> rejectFriendRequest(@PathVariable("applicantUserId") Long applicantUserId) {
         Long currentUserId = resolveCurrentUserId();
         friendshipService.rejectFriendRequest(currentUserId, applicantUserId);
         return Result.ok();
