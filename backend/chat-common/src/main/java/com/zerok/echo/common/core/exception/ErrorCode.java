@@ -12,6 +12,8 @@ public enum ErrorCode {
     FORBIDDEN("403", "Forbidden", HttpStatus.FORBIDDEN),
     NOT_FOUND("404", "Not found", HttpStatus.NOT_FOUND),
     CONFLICT("409", "Conflict", HttpStatus.CONFLICT),
+    FRIENDSHIP_REQUIRED("20004", "好友关系不存在或已拉黑", HttpStatus.FORBIDDEN),
+    RATE_LIMITED("40029", "请求过于频繁", HttpStatus.TOO_MANY_REQUESTS),
     INTERNAL_ERROR("500", "Internal server error", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;

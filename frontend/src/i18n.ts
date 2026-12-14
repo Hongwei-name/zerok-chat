@@ -7,6 +7,27 @@ export const i18n = createI18n({
   messages: {
     'zh-CN': {
       appName: '回声',
+      chat: {
+        openFailed: '会话打开失败，请重试',
+        loadFailed: '加载失败',
+        loading: '加载中',
+        retry: '重试',
+        history: '加载历史',
+        empty: '暂无消息',
+        noConversations: '暂无会话',
+        select: '选择会话',
+        send: '发送',
+        sending: '发送中',
+        sent: '已发送',
+        failed: '发送失败',
+        placeholder: '发送消息',
+        disconnected: '连接已断开',
+        details: '会话详情',
+        close: '关闭',
+        back: '返回',
+        newMessages: '查看新消息',
+        more: '加载更多',
+      },
       desktopShellReady: '桌面端工作台骨架已就绪。',
       mobileShellReady: '移动端骨架已就绪。',
       auth: {

@@ -6,11 +6,15 @@ import AddFriendModal from '../shared/AddFriendModal.vue'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useContactStore } from '../../core/stores/useContactStore'
 import { useAuthStore } from '../../core/stores/useAuthStore'
+import { useOpenConversation } from '../shared/useOpenConversation'
+import { useI18n } from 'vue-i18n'
 
 const emit = defineEmits<{ requests: [] }>()
 const router = useRouter()
 const store = useContactStore()
 const auth = useAuthStore()
+const { t } = useI18n()
+const { opening, failed, openConversation } = useOpenConversation()
 const search = ref('')
 const query = useDebouncedSearch(search)
 const adding = ref(false)
@@ -37,7 +41,8 @@ watch(() => auth.userId, () => { void load() }, { immediate: true })
             <input v-model="search" type="search" placeholder="搜索好友" aria-label="搜索好友" />
             <button type="button" aria-label="添加朋友" @click="adding = true">添加</button>
         </header>
-        <div class="contacts-scroll">
+        <div class="contacts-scroll" :aria-busy="opening">
+            <p v-if="failed" role="alert">{{ t('chat.openFailed') }}</p>
             <button type="button" class="requests-entry" @click="emit('requests')">
                 好友申请 <span aria-hidden="true">›</span>
             </button>
@@ -47,7 +52,7 @@ watch(() => auth.userId, () => { void load() }, { immediate: true })
                 :error-code="store.errorCode"
                 :searching="query.trim().length > 0"
                 @retry="load"
-                @select="router.push(`/chat/direct/${encodeURIComponent($event)}`)"
+                @select="openConversation"
             />
         </div>
         <AddFriendModal v-model:open="adding" @submitted="load" />

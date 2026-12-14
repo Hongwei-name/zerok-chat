@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   modelValue: string
@@ -31,7 +34,7 @@ watch(
 )
 
 function handleKeydown(event: KeyboardEvent) {
-  if (event.key === 'Enter' && event.shiftKey === false) {
+  if (event.key === 'Enter' && event.shiftKey === false && event.isComposing === false) {
     event.preventDefault()
     emit('send')
   }
@@ -43,7 +46,7 @@ function handleKeydown(event: KeyboardEvent) {
     <textarea
       ref="textareaRef"
       :value="props.modelValue"
-      :placeholder="props.placeholder ?? '发送消息'"
+      :placeholder="props.placeholder ?? t('chat.placeholder')"
       rows="1"
       aria-label="消息内容"
       @input="updateDraft"
@@ -53,7 +56,7 @@ function handleKeydown(event: KeyboardEvent) {
       type="submit"
       class="composer-send"
       :disabled="props.modelValue.trim().length === 0"
-      aria-label="发送"
+      :aria-label="t('chat.send')"
     >
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M12 19V5M6 11l6-6 6 6" />
@@ -103,7 +106,7 @@ textarea::placeholder {
   place-items: center;
   border: 0;
   border-radius: var(--radius-circle);
-  background: var(--color-ink);
+  background: var(--color-accent);
   color: var(--color-inverse-text);
   cursor: pointer;
   transition: opacity 0.16s ease, transform 0.16s ease;

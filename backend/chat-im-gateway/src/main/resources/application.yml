@@ -10,6 +10,14 @@ spring:
 server:
   port: ${GATEWAY_PORT:2005}
 
+auth:
+  allowed-origins: ${AUTH_ALLOWED_ORIGINS:http://localhost:5173}
+  access-token:
+    secret: ${AUTH_ACCESS_TOKEN_SECRET}
+
+chat:
+  core-url: ${CHAT_CORE_URL:http://127.0.0.1:2004}
+
 management:
   endpoints:
     web:

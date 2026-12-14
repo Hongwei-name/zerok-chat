@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import type { ChatConversation } from './chatTypes'
+import type { ChatConversation } from '../../core/protocol/types'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
+function formatTime(time: number | null) {
+    return time === null ? '' : new Intl.DateTimeFormat(undefined, {
+        hour: '2-digit', minute: '2-digit',
+    }).format(time)
+}
 
 defineProps<{
   conversations: ChatConversation[]
@@ -26,13 +35,16 @@ const emit = defineEmits<{
       :aria-current="conversation.convId === activeConversationId ? 'page' : undefined"
       @click="emit('select', conversation.convId)"
     >
-      <span class="conversation-avatar" aria-hidden="true">{{ conversation.avatar }}</span>
+      <span class="conversation-avatar" aria-hidden="true">
+        <img v-if="conversation.avatarUrl" :src="conversation.avatarUrl" alt="" loading="lazy" />
+        <span v-else>{{ conversation.title.slice(0, 1) }}</span>
+      </span>
       <span class="conversation-copy">
         <span class="conversation-heading">
           <span class="conversation-title">{{ conversation.title }}</span>
-          <time class="conversation-time">{{ conversation.time }}</time>
+          <time class="conversation-time">{{ formatTime(conversation.lastMsgTime) }}</time>
         </span>
-        <span class="conversation-preview">{{ conversation.lastMessage }}</span>
+        <span class="conversation-preview">{{ conversation.lastMsgPreview ?? t('chat.empty') }}</span>
       </span>
       <span
         v-if="conversation.unreadCount > 0"
@@ -44,7 +56,7 @@ const emit = defineEmits<{
     </button>
   </div>
 
-  <p v-else class="conversation-empty">暂无会话</p>
+  <p v-else class="conversation-empty">{{ t('chat.noConversations') }}</p>
 </template>
 
 <style scoped>
@@ -72,7 +84,20 @@ const emit = defineEmits<{
 
 .conversation-row:hover,
 .conversation-row.is-active {
-  background: var(--color-tile);
+  background: var(--color-accent);
+  color: white;
+}
+
+.conversation-row.is-active .conversation-preview,
+.conversation-row.is-active .conversation-time {
+    color: inherit;
+}
+
+.conversation-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .conversation-row--mobile {

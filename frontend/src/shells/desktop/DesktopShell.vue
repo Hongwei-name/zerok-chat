@@ -3,12 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import ChatConversationList from '../shared/ChatConversationList.vue'
-import type { ChatConversation } from '../shared/chatTypes'
+import ChatTimeline from '../shared/ChatTimeline.vue'
+import ChatComposer from '../shared/ChatComposer.vue'
+import { useChatSession } from '../../core/composables/useChatSession'
+import { useI18n } from 'vue-i18n'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useAuthStore } from '../../core/stores/useAuthStore'
 import { useContactStore } from '../../core/stores/useContactStore'
 import DesktopContacts from './DesktopContacts.vue'
-import DesktopDirectConversation from './DesktopDirectConversation.vue'
 import DesktopFriendRequests from './DesktopFriendRequests.vue'
 import { useFriendRequestStore } from '../../core/stores/useFriendRequestStore'
 
@@ -18,19 +20,19 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const contactStore = useContactStore()
-const conversations = ref<ChatConversation[]>([])
+const { chat, messages, convId, conversation, draft } = useChatSession()
+const { t } = useI18n()
+const conversations = computed(() => chat.sortedConversations)
 const searchQuery = ref('')
 const debouncedSearchQuery = useDebouncedSearch(searchQuery)
 const isLoggingOut = ref(false)
 const searchInput = ref<HTMLInputElement | null>(null)
 const isDetailsOpen = ref(false)
 const activeNav = computed<DesktopNavTab>(() => {
-  const contactsRoute = route.path === '/chat/contacts' || route.path === '/m/tabs/contacts'
-    || typeof route.params.userId === 'string'
+  const contactsRoute = route.path === '/contacts' || route.path === '/m/tabs/contacts'
   return contactsRoute ? 'contacts' : 'messages'
 })
 const friendRequestsOpen = ref(false)
-const directTarget = computed(() => typeof route.params.userId === 'string')
 
 watch(() => route.fullPath, () => { friendRequestsOpen.value = false })
 watch(() => authStore.userId, () => {
@@ -47,10 +49,7 @@ const activeConversationId = computed(() => {
   return conversations.value[0]?.convId ?? null
 })
 
-const activeConversation = computed<ChatConversation | null>(
-  () => conversations.value.find((conversation) => conversation.convId === activeConversationId.value)
-    ?? null,
-)
+const activeConversation = conversation
 
 const filteredConversations = computed(() => {
   const query = debouncedSearchQuery.value.trim()
@@ -60,13 +59,14 @@ const filteredConversations = computed(() => {
 
   const normalizedQuery = query.toLocaleLowerCase()
   return conversations.value.filter((conversation) =>
-    `${conversation.title} ${conversation.lastMessage}`.toLocaleLowerCase().includes(normalizedQuery),
+    `${conversation.title} ${conversation.lastMsgPreview ?? ''}`.toLocaleLowerCase().includes(normalizedQuery),
   )
 })
 
 function switchNav(tab: DesktopNavTab) {
   isDetailsOpen.value = false
-  void router.push(tab === 'contacts' ? '/chat/contacts' : '/chat')
+  friendRequestsOpen.value = false
+  void router.push(tab === 'contacts' ? '/contacts' : '/chat')
 }
 
 async function selectConversation(conversationId: string) {
@@ -78,7 +78,7 @@ function focusSearch() {
 }
 
 async function openFriendRequests() {
-  await router.push('/chat/contacts')
+  await router.push('/contacts')
   friendRequestsOpen.value = true
 }
 
@@ -180,8 +180,7 @@ async function logout() {
         </template>
       </aside>
 
-      <DesktopDirectConversation v-if="directTarget" />
-      <section v-else-if="activeNav === 'contacts' && friendRequestsOpen" class="desktop-chat-stage" aria-label="好友申请">
+      <section v-if="activeNav === 'contacts' && friendRequestsOpen" class="desktop-chat-stage" aria-label="好友申请">
         <header class="desktop-chat-header">
           <div class="header-person">
             <span class="header-person-copy">
@@ -197,10 +196,10 @@ async function logout() {
       <section v-else-if="activeNav === 'messages' && activeConversation" class="desktop-chat-stage">
         <header class="desktop-chat-header">
           <div class="header-person">
-            <span class="header-avatar" aria-hidden="true">{{ activeConversation.avatar }}</span>
+            <span class="header-avatar" aria-hidden="true">{{ activeConversation.title.slice(0, 1) }}</span>
             <span class="header-person-copy">
               <span class="header-name">{{ activeConversation.title }}</span>
-              <span class="header-status">{{ activeConversation.status }}</span>
+              <span v-if="messages.connected === false" class="header-status">{{ t('chat.disconnected') }}</span>
             </span>
           </div>
           <div class="header-actions">
@@ -224,11 +223,19 @@ async function logout() {
           </div>
         </header>
 
-        <div class="desktop-message-scroll"></div>
+        <ChatTimeline v-if="convId" :conv-id="convId" />
+        <div v-if="convId" class="desktop-composer">
+          <ChatComposer v-model="draft" @send="messages.sendText(convId)" />
+        </div>
       </section>
 
       <section v-else class="desktop-empty-stage">
-        <p>{{ activeNav === 'contacts' ? '选择好友' : '暂无会话' }}</p>
+        <div>
+          <p>{{ chat.detailError ? t('chat.loadFailed') : t('chat.select') }}</p>
+          <button v-if="convId && chat.detailError" type="button" @click="chat.openConversation(convId)">
+            {{ t('chat.retry') }}
+          </button>
+        </div>
       </section>
 
       <aside
@@ -250,14 +257,14 @@ async function logout() {
           </button>
         </header>
         <section class="details-person">
-          <span class="details-avatar" aria-hidden="true">{{ activeConversation.avatar }}</span>
+          <span class="details-avatar" aria-hidden="true">{{ activeConversation.title.slice(0, 1) }}</span>
           <h3>{{ activeConversation.title }}</h3>
-          <p>{{ activeConversation.role }}</p>
+          <p>{{ activeConversation.peerUserId }}</p>
         </section>
         <dl class="details-list">
           <div>
-            <dt>状态</dt>
-            <dd>{{ activeConversation.status }}</dd>
+            <dt>会话</dt>
+            <dd>{{ activeConversation.convId }}</dd>
           </div>
           <div>
             <dt>未读消息</dt>

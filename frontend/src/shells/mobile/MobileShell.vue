@@ -5,8 +5,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ChatConversationList from '../shared/ChatConversationList.vue'
 import MobileContacts from './MobileContacts.vue'
-import MobileDirectConversation from './MobileDirectConversation.vue'
-import type { ChatConversation } from '../shared/chatTypes'
+import ChatTimeline from '../shared/ChatTimeline.vue'
+import ChatComposer from '../shared/ChatComposer.vue'
+import { useChatSession } from '../../core/composables/useChatSession'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useContactStore } from '../../core/stores/useContactStore'
 import { useAuthStore } from '../../core/stores/useAuthStore'
@@ -19,14 +20,14 @@ const router = useRouter()
 const { t } = useI18n()
 const authStore = useAuthStore()
 const contactStore = useContactStore()
-const conversations = ref<ChatConversation[]>([])
+const { chat, messages, convId, conversation, draft } = useChatSession()
+const conversations = computed(() => chat.sortedConversations)
 const searchQuery = ref('')
 const debouncedSearchQuery = useDebouncedSearch(searchQuery)
 const isLoggingOut = ref(false)
-const directTarget = computed(() => typeof route.params.userId === 'string')
 
 const activeTab = computed<MobileTab>(() => {
-  if (route.path === '/m/tabs/contacts' || route.path === '/chat/contacts') {
+  if (route.path === '/m/tabs/contacts' || route.path === '/contacts') {
     return 'contacts'
   }
   if (route.path === '/m/tabs/profile') {
@@ -36,18 +37,7 @@ const activeTab = computed<MobileTab>(() => {
   return 'sessions'
 })
 
-const activeConversationId = computed(() => {
-  if (route.path.startsWith('/m/chat/') && typeof route.params.convId === 'string') {
-    return route.params.convId
-  }
-
-  return null
-})
-
-const activeConversation = computed<ChatConversation | null>(
-  () => conversations.value.find((conversation) => conversation.convId === activeConversationId.value)
-    ?? null,
-)
+const activeConversation = conversation
 
 const filteredConversations = computed(() => {
   const query = debouncedSearchQuery.value.trim()
@@ -57,7 +47,7 @@ const filteredConversations = computed(() => {
 
   const normalizedQuery = query.toLocaleLowerCase()
   return conversations.value.filter((conversation) =>
-    `${conversation.title} ${conversation.lastMessage}`.toLocaleLowerCase().includes(normalizedQuery),
+    `${conversation.title} ${conversation.lastMsgPreview ?? ''}`.toLocaleLowerCase().includes(normalizedQuery),
   )
 })
 
@@ -78,11 +68,12 @@ watch(() => authStore.userId, () => {
 })
 
 async function openConversation(conversationId: string) {
+  chat.returnPath = '/m/tabs/sessions'
   await router.push(`/m/chat/${encodeURIComponent(conversationId)}`)
 }
 
 async function returnToSessions() {
-  await router.push('/m/tabs/sessions')
+  await router.replace(chat.returnPath)
 }
 
 async function selectTab(tab: MobileTab) {
@@ -110,8 +101,7 @@ async function logout() {
 
 <template>
   <main class="mobile-shell">
-    <MobileDirectConversation v-if="directTarget" />
-    <section v-else-if="activeConversation" class="mobile-chat-page">
+    <section v-if="convId" class="mobile-chat-page">
       <header class="mobile-chat-header">
         <button type="button" class="mobile-back" aria-label="返回消息" @click="returnToSessions">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -120,16 +110,19 @@ async function logout() {
         </button>
         <div class="mobile-chat-person">
           <span class="mobile-chat-avatar" aria-hidden="true">
-            {{ activeConversation.avatar }}
+            {{ activeConversation?.title.slice(0, 1) ?? '' }}
           </span>
           <span class="mobile-chat-person-copy">
-            <span class="mobile-chat-name">{{ activeConversation.title }}</span>
-            <span class="mobile-chat-status">{{ activeConversation.status }}</span>
+            <span class="mobile-chat-name">{{ activeConversation?.title ?? t('chat.loading') }}</span>
+            <span v-if="messages.connected === false" class="mobile-chat-status">{{ t('chat.disconnected') }}</span>
           </span>
         </div>
       </header>
 
-      <div class="mobile-message-scroll"></div>
+      <ChatTimeline :conv-id="convId" />
+      <div class="mobile-composer">
+        <ChatComposer v-model="draft" @send="messages.sendText(convId)" />
+      </div>
     </section>
 
     <template v-else>
