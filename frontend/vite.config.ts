@@ -11,6 +11,15 @@ export default defineConfig({
         target: 'http://127.0.0.1:2004',
         changeOrigin: true,
       },
+      // 核心业务路由必须先匹配，避免落入认证服务的通用代理。
+      '/api/v1/friendships': {
+        target: 'http://127.0.0.1:2004',
+        changeOrigin: true,
+      },
+      '/api/v1/users': {
+        target: 'http://127.0.0.1:2004',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://127.0.0.1:2003',
         changeOrigin: true,
