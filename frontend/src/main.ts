@@ -7,7 +7,7 @@ import { router } from './router'
 import './design-tokens/tokens.css'
 import { logFrontendEvent, type LogActor } from './core/logging/logger'
 import { useAuthStore } from './core/stores/useAuthStore'
-
+import 'element-plus/dist/index.css'
 const pinia = createPinia()
 const app = createApp(App)
 app.use(pinia)

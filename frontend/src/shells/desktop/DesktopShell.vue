@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import ChatConversationList from '../shared/ChatConversationList.vue'
 import type { ChatConversation } from '../shared/chatTypes'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useAuthStore } from '../../core/stores/useAuthStore'
 import { useContactStore } from '../../core/stores/useContactStore'
+import AddFriendModal from '../shared/AddFriendModal.vue'
+
+type DesktopNavTab = 'messages' | 'contacts'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,6 +21,8 @@ const debouncedSearchQuery = useDebouncedSearch(searchQuery)
 const isLoggingOut = ref(false)
 const searchInput = ref<HTMLInputElement | null>(null)
 const isDetailsOpen = ref(false)
+const addFriendModalOpen = ref(false)
+const activeNav = ref<DesktopNavTab>('messages')
 
 const activeConversationId = computed(() => {
   const routeConversationId = route.params.convId
@@ -45,11 +50,20 @@ const filteredConversations = computed(() => {
   )
 })
 
+function switchNav(tab: DesktopNavTab) {
+  activeNav.value = tab
+  if (tab === 'contacts') {
+    isDetailsOpen.value = false
+  }
+}
+
 async function selectConversation(conversationId: string) {
+  activeNav.value = 'messages'
   await router.push(`/chat/${encodeURIComponent(conversationId)}`)
 }
 
 function focusSearch() {
+  activeNav.value = 'messages'
   searchInput.value?.focus()
 }
 
@@ -75,12 +89,34 @@ async function logout() {
   <main class="desktop-shell">
     <section class="desktop-window" aria-label="回声消息">
       <nav class="desktop-rail" aria-label="主导航">
-        <RouterLink to="/chat" class="rail-brand" aria-label="回声首页">回</RouterLink>
-        <RouterLink to="/chat" class="rail-action is-active" aria-label="消息">
+        <RouterLink to="/chat" class="rail-brand" aria-label="回声首页" @click="switchNav('messages')">
+          回
+        </RouterLink>
+        <button
+          type="button"
+          class="rail-action"
+          :class="{ 'is-active': activeNav === 'messages' }"
+          aria-label="消息"
+          @click="switchNav('messages')"
+        >
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.4-4.1A7.5 7.5 0 1 1 20 11.5Z" />
           </svg>
-        </RouterLink>
+        </button>
+        <button
+          type="button"
+          class="rail-action"
+          :class="{ 'is-active': activeNav === 'contacts' }"
+          aria-label="联系人"
+          @click="switchNav('contacts')"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </button>
         <button
           type="button"
           class="rail-account"
@@ -94,7 +130,7 @@ async function logout() {
         </button>
       </nav>
 
-      <aside class="desktop-sessions" aria-label="会话列表">
+      <aside class="desktop-sessions" :aria-label="activeNav === 'messages' ? '会话列表' : '联系人'">
         <header class="session-search-row">
           <label class="session-search">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -105,13 +141,36 @@ async function logout() {
               ref="searchInput"
               v-model="searchQuery"
               type="search"
-              placeholder="搜索会话"
-              aria-label="搜索会话"
+              :placeholder="activeNav === 'messages' ? '搜索会话' : '搜索联系人'"
+              :aria-label="activeNav === 'messages' ? '搜索会话' : '搜索联系人'"
             />
           </label>
+          <el-dropdown
+            trigger="click"
+            class="session-header-dropdown"
+            popper-class="echo-dropdown-popper"
+          >
+            <button class="header-action" type="button" aria-label="更多操作">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="1" />
+                <circle cx="18" cy="12" r="1" />
+                <circle cx="6" cy="12" r="1" />
+              </svg>
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu class="echo-dropdown-menu">
+                <el-dropdown-item
+                  class="echo-dropdown-item"
+                  @click="addFriendModalOpen = true"
+                >
+                  添加朋友
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </header>
 
-        <div class="session-list-scroll">
+        <div v-if="activeNav === 'messages'" class="session-list-scroll">
           <ChatConversationList
             :conversations="filteredConversations"
             :active-conversation-id="activeConversationId"
@@ -119,9 +178,42 @@ async function logout() {
             @select="selectConversation"
           />
         </div>
-      </aside>
 
-      <section v-if="activeConversation" class="desktop-chat-stage">
+        <div v-else class="session-list-scroll contact-nav-list">
+          <button type="button" class="contact-nav-item is-active">
+            <span>好友申请</span>
+          </button>
+        </div>
+      </aside>
+      <AddFriendModal v-model:open="addFriendModalOpen" />
+
+      <section v-if="activeNav === 'contacts'" class="desktop-chat-stage" aria-label="好友申请">
+        <header class="desktop-chat-header">
+          <div class="header-person">
+            <span class="header-person-copy">
+              <span class="header-name">好友申请</span>
+            </span>
+          </div>
+          <div class="header-actions">
+            <button
+              type="button"
+              class="header-action"
+              aria-label="添加朋友"
+              @click="addFriendModalOpen = true"
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="desktop-message-scroll desktop-empty-stage">
+          <p>暂无好友申请</p>
+        </div>
+      </section>
+
+      <section v-else-if="activeConversation" class="desktop-chat-stage">
         <header class="desktop-chat-header">
           <div class="header-person">
             <span class="header-avatar" aria-hidden="true">{{ activeConversation.avatar }}</span>
@@ -159,7 +251,7 @@ async function logout() {
       </section>
 
       <aside
-        v-if="isDetailsOpen && activeConversation"
+        v-if="activeNav === 'messages' && isDetailsOpen && activeConversation"
         class="desktop-details"
         aria-label="会话详情"
       >
@@ -301,6 +393,7 @@ async function logout() {
   display: flex;
   min-width: 0;
   align-items: center;
+  gap: 8px;
   padding: 0 14px;
   border-bottom: 1px solid var(--color-hairline);
 }
@@ -342,10 +435,46 @@ async function logout() {
   color: var(--color-titanium-secondary);
 }
 
+.session-header-dropdown :deep(.el-dropdown-menu) {
+  z-index: 10;
+}
+
+.session-header-dropdown .header-action {
+  flex: 0 0 auto;
+}
+
 .session-list-scroll {
   min-height: 0;
   overflow-y: auto;
   padding: 8px;
+}
+
+.contact-nav-list {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.contact-nav-item {
+  display: flex;
+  width: 100%;
+  height: 44px;
+  align-items: center;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contact-nav-item.is-active,
+.contact-nav-item:hover {
+  background: var(--color-tile);
 }
 
 .desktop-chat-stage {
@@ -555,5 +684,31 @@ async function logout() {
   .desktop-details {
     width: 250px;
   }
+}
+</style>
+
+<style>
+.echo-dropdown-popper.el-popper {
+  border-color: var(--color-border);
+  background: var(--color-surface-solid);
+  box-shadow: var(--shadow-card);
+}
+
+.echo-dropdown-popper .echo-dropdown-menu.el-dropdown-menu {
+  --el-dropdown-menu-bg-color: var(--color-surface-solid);
+  --el-dropdown-menuItem-hover-fill: var(--color-tile);
+  --el-dropdown-menuItem-hover-color: var(--color-ink);
+  background-color: var(--color-surface-solid);
+}
+
+.echo-dropdown-popper .echo-dropdown-item.el-dropdown-menu__item {
+  color: var(--color-ink);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.echo-dropdown-popper .echo-dropdown-item.el-dropdown-menu__item:not(.is-disabled):hover,
+.echo-dropdown-popper .echo-dropdown-item.el-dropdown-menu__item:not(.is-disabled):focus {
+  background-color: var(--color-tile);
+  color: var(--color-ink-hover);
 }
 </style>
