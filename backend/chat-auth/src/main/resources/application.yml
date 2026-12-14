@@ -30,3 +30,32 @@ auth:
 # 认证服务监听端口。
 server:
   port: 2003
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+  paths-to-match: /api/v1/**
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "(dev | test) & !prod"
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

@@ -69,7 +69,7 @@ set -a
 set +a
 SPRING_DATASOURCE_USERNAME="$MYSQL_USER" \
 SPRING_DATASOURCE_PASSWORD="$MYSQL_PASSWORD" \
-java -jar backend/chat-business-api/target/chat-business-api-0.1.0-SNAPSHOT-exec.jar
+java -jar backend/chat-business-api/target/chat-business-api-0.1.0-SNAPSHOT-exec.jar --spring.profiles.active=dev
 ```
 
 REST API 健康检查：<http://localhost:2002/api/v1/health>
@@ -80,7 +80,7 @@ REST API 健康检查：<http://localhost:2002/api/v1/health>
 set -a
 . ./.env
 set +a
-java -jar backend/chat-auth/target/chat-auth-0.1.0-SNAPSHOT.jar
+java -jar backend/chat-auth/target/chat-auth-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 
 另一个终端启动核心服务：
@@ -89,7 +89,7 @@ java -jar backend/chat-auth/target/chat-auth-0.1.0-SNAPSHOT.jar
 set -a
 . ./.env
 set +a
-java -jar backend/chat-core-service/target/chat-core-service-0.1.0-SNAPSHOT.jar
+java -jar backend/chat-core-service/target/chat-core-service-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 
 登录接口为 `POST http://localhost:2003/api/v1/auth/login`；核心服务的 `/api/v1/**` 请求必须带 `Authorization: Bearer <accessToken>`。通过 `AUTH_ALLOWED_ORIGINS` 配置允许的浏览器来源。退出登录会吊销该设备的 refresh token，并立即使其 access token 失效。
@@ -108,6 +108,43 @@ java -jar backend/chat-im-gateway/target/chat-im-gateway-0.1.0-SNAPSHOT.jar
 认证服务提供注册、登录、刷新和退出接口。注册使用 `POST /api/v1/auth/register`，需要 `account` 和至少 8 位的 `credential`；注册成功后使用登录接口创建会话。登录请求需要 `account`、`credential`、`deviceId`、`platform`，可选 `clientVersion`；refresh token 通过 HttpOnly、SameSite Cookie 返回并轮换。Access token 有效期默认 15 分钟。密码以 BCrypt 哈希存入 `user_account`。
 
 管理 API 的 `/api/v1/admin/**` 路径要求有效的活跃登录会话及 `users.account_role = 'ADMIN'`。`GET /api/v1/admin/me` 可用于验证管理员访问。
+
+### 接口文档与调试
+
+后端使用 springdoc-openapi 2.8.9（Spring Boot 3.4.5）。文档仅包含 `/api/v1/**`。
+默认同时关闭 Swagger UI 和 OpenAPI JSON/YAML；上述本地启动命令显式选择 `dev`，以启用文档。
+`test` 也显式启用；`prod` 同时关闭页面和 JSON，即使与 `dev` 或 `test` 混用也保持关闭。
+生产部署不要设置 `dev`/`test`，应选择 `--spring.profiles.active=prod`，不要用命令行或环境变量覆盖
+`springdoc.api-docs.enabled=false`、`springdoc.swagger-ui.enabled=false`。
+本地也可以用这两个开关显式关闭文档。
+
+| HTTP 应用 | Swagger UI | OpenAPI JSON |
+|---|---|---|
+| REST API | <http://localhost:2002/swagger-ui.html> | <http://localhost:2002/v3/api-docs> |
+| 认证服务 | <http://localhost:2003/swagger-ui.html> | <http://localhost:2003/v3/api-docs> |
+| 核心服务 | <http://localhost:2004/swagger-ui.html> | <http://localhost:2004/v3/api-docs> |
+| 管理审计 | <http://localhost:2001/swagger-ui.html> | <http://localhost:2001/v3/api-docs> |
+| 媒体服务 | <http://localhost:2006/swagger-ui.html> | <http://localhost:2006/v3/api-docs> |
+| 推送服务 | <http://localhost:2007/swagger-ui.html> | <http://localhost:2007/v3/api-docs> |
+
+管理、媒体、推送独立启动时，同样在原来的 `java -jar` 命令末尾加 `--spring.profiles.active=dev`。
+媒体和推送目前只有控制器骨架，文档只展示已有的 HTTP 接口。WebSocket 网关没有引入 springdoc。
+
+在认证服务 Swagger UI 中调用注册/登录前，将文档页面的来源加入 `AUTH_ALLOWED_ORIGINS`，
+例如本地设置为 `http://localhost:5173,http://localhost:2003`；端口转发时加入实际文档来源，
+否则浏览器 POST 请求会被现有 Origin 校验拒绝。本地 HTTP 调试 Cookie 接口还需设置
+`AUTH_REFRESH_COOKIE_SECURE=false`；生产环境保持 `true`。
+
+在认证服务 Swagger UI 中调用注册/登录，取得响应中的 `accessToken`。打开核心服务 Swagger UI，
+点击 **Authorize**，在 `bearerAuth` 输入框仅填 token 本身（不要加 `Bearer `），然后执行接口；
+UI 会发送 `Authorization: Bearer <accessToken>`。核心文档以全局安全要求覆盖所有 `/api/v1/**`，
+包括从 REST API 模块扫描到的健康接口；实际请求仍校验签名、有效期和 Redis 活跃设备会话。
+管理员接口还要求 `ADMIN` 角色，使用 Apifox 等客户端时设置相同 Bearer 请求头。
+
+在 Apifox 项目的“导入数据”中选择 OpenAPI/Swagger，通过对应服务的 `/v3/api-docs` URL 导入，
+或下载 JSON 文件后导入；每个服务分别导入，并设置其实际服务地址。使用端口转发时将 `localhost`
+替换为对应转发域名。核心服务导入后，在认证配置中填入登录获得的 Bearer token。
+刷新/退出依赖认证服务的 HttpOnly Cookie，调试时需保留该服务返回的 Cookie。
 
 ### 启动前端
 
