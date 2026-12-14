@@ -106,7 +106,7 @@ textarea::placeholder {
   place-items: center;
   border: 0;
   border-radius: var(--radius-circle);
-  background: var(--color-accent);
+  background: var(--color-ink);
   color: var(--color-inverse-text);
   cursor: pointer;
   transition: opacity 0.16s ease, transform 0.16s ease;

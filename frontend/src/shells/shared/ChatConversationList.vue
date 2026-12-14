@@ -84,8 +84,8 @@ const emit = defineEmits<{
 
 .conversation-row:hover,
 .conversation-row.is-active {
-  background: var(--color-accent);
-  color: white;
+  background: var(--color-tile);
+  color: var(--color-ink);
 }
 
 .conversation-row.is-active .conversation-preview,

@@ -93,7 +93,7 @@ function formatTime(time: number) {
 }
 .outgoing .bubble {
     border-radius: 18px 18px 5px 18px;
-    background: var(--color-accent);
+    background: var(--color-ink);
     color: white;
 }
 .metadata {
@@ -107,7 +107,7 @@ function formatTime(time: number) {
     border: 0;
     border-radius: var(--radius-pill);
     background: var(--color-tile);
-    color: var(--color-accent);
+    color: var(--color-ink);
     cursor: pointer;
 }
 .empty {

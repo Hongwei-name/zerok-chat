@@ -54,7 +54,7 @@ function retryLoad() {
     padding: 5px 12px;
     border: 0;
     background: transparent;
-    color: var(--color-accent);
+    color: var(--color-ink);
     cursor: pointer;
 }
 </style>
