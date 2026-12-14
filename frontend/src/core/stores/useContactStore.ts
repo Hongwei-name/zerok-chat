@@ -14,23 +14,40 @@ export const useContactStore = defineStore('contacts', {
         contacts: [] as Contact[],
         status: 'idle' as ContactStatus,
         errorCode: null as ContactErrorCode | null,
+        ownerId: null as string | null,
+        revision: 0,
     }),
     actions: {
         clear() {
+            this.revision += 1
+            this.ownerId = useAuthStore().userId
             this.contacts = []
             this.status = 'idle'
             this.errorCode = null
         },
-        async loadContacts() {
-            if (this.status === 'ready' || this.status === 'loading') {
+        async loadContacts(force = false) {
+            const authStore = useAuthStore()
+            if (this.ownerId !== authStore.userId) {
+                this.clear()
+            }
+            const cached = this.status === 'ready' && force === false
+            if (cached || this.status === 'loading' || authStore.userId === null) {
                 return
             }
+            const revision = this.revision
             this.status = 'loading'
             this.errorCode = null
             try {
-                this.contacts = await authenticatedRequest(useAuthStore(), listContacts)
+                const contacts = await authenticatedRequest(authStore, listContacts)
+                if (this.revision !== revision || this.ownerId !== authStore.userId) {
+                    return
+                }
+                this.contacts = contacts
                 this.status = 'ready'
             } catch (error) {
+                if (this.revision !== revision || this.ownerId !== authStore.userId) {
+                    return
+                }
                 this.setError(getContactErrorCode(error))
             }
         },

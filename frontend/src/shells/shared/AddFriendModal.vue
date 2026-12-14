@@ -1,23 +1,33 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { ElButton, ElDialog, ElInput, ElMessage } from 'element-plus'
 import { sendFriendRequest } from '../../core/api/friendshipApi'
 import { authenticatedRequest } from '../../core/http/authenticatedRequest'
 import { RequestException } from '../../core/http/request'
 import { useAuthStore } from '../../core/stores/useAuthStore'
 
-defineProps<{
+const props = defineProps<{
   open: boolean
 }>()
 
 const emit = defineEmits<{
   'update:open': [value: boolean]
+  submitted: []
 }>()
 
 const userId = ref('')
 const submitting = ref(false)
 const authStore = useAuthStore()
 const MAX_USER_ID = 9223372036854775807n
+let revision = 0
+
+watch(() => props.open, () => { userId.value = '' })
+watch(() => authStore.userId, () => {
+    revision += 1
+    userId.value = ''
+    handleClose()
+})
+onBeforeUnmount(() => { revision += 1 })
 
 const handleClose = () => {
   emit('update:open', false)
@@ -37,12 +47,21 @@ const handleSubmit = async () => {
         return
     }
     submitting.value = true
+    const submissionRevision = revision
+    const ownerId = authStore.userId
     try {
         await authenticatedRequest(authStore, (token) => sendFriendRequest(targetUserId, token))
+        if (submissionRevision !== revision || ownerId !== authStore.userId) {
+            return
+        }
         ElMessage.success('好友申请提交成功')
         userId.value = ''
         handleClose()
+        emit('submitted')
     } catch (error) {
+        if (submissionRevision !== revision || ownerId !== authStore.userId) {
+            return
+        }
         ElMessage.error(getSubmissionError(error))
     } finally {
         submitting.value = false
@@ -87,8 +106,11 @@ function getSubmissionError(error: unknown): string {
     <div class="dialog-body">
       <el-input
         v-model="userId"
+        inputmode="numeric"
+        :disabled="submitting"
         placeholder="输入用户ID"
         aria-label="用户ID"
+        @keyup.enter="handleSubmit"
       />
     </div>
     <template #footer>

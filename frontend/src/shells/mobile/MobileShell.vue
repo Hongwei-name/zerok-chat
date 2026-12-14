@@ -4,8 +4,8 @@ import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ChatConversationList from '../shared/ChatConversationList.vue'
-import ContactList from '../shared/ContactList.vue'
-import MobileFriendRequests from './MobileFriendRequests.vue'
+import MobileContacts from './MobileContacts.vue'
+import MobileDirectConversation from './MobileDirectConversation.vue'
 import type { ChatConversation } from '../shared/chatTypes'
 import { useDebouncedSearch } from '../shared/useDebouncedSearch'
 import { useContactStore } from '../../core/stores/useContactStore'
@@ -23,10 +23,10 @@ const conversations = ref<ChatConversation[]>([])
 const searchQuery = ref('')
 const debouncedSearchQuery = useDebouncedSearch(searchQuery)
 const isLoggingOut = ref(false)
-const friendRequestsOpen = ref(false)
+const directTarget = computed(() => typeof route.params.userId === 'string')
 
 const activeTab = computed<MobileTab>(() => {
-  if (route.path === '/m/tabs/contacts') {
+  if (route.path === '/m/tabs/contacts' || route.path === '/chat/contacts') {
     return 'contacts'
   }
   if (route.path === '/m/tabs/profile') {
@@ -72,22 +72,10 @@ const pageTitle = computed(() => {
   return '消息'
 })
 
-watch(
-  activeTab,
-  (tab) => {
-    if (tab === 'contacts') {
-      void loadContacts()
-    }
-  },
-  { immediate: true },
-)
-
-async function loadContacts() {
-  await contactStore.loadContacts()
-  if (!authStore.isAuthenticated) {
-    await router.replace('/auth')
-  }
-}
+watch(() => authStore.userId, () => {
+  contactStore.clear()
+  useFriendRequestStore().clear()
+})
 
 async function openConversation(conversationId: string) {
   await router.push(`/m/chat/${encodeURIComponent(conversationId)}`)
@@ -98,7 +86,6 @@ async function returnToSessions() {
 }
 
 async function selectTab(tab: MobileTab) {
-  friendRequestsOpen.value = false
   await router.push(`/m/tabs/${tab}`)
 }
 
@@ -123,7 +110,8 @@ async function logout() {
 
 <template>
   <main class="mobile-shell">
-    <section v-if="activeConversation" class="mobile-chat-page">
+    <MobileDirectConversation v-if="directTarget" />
+    <section v-else-if="activeConversation" class="mobile-chat-page">
       <header class="mobile-chat-header">
         <button type="button" class="mobile-back" aria-label="返回消息" @click="returnToSessions">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -144,13 +132,9 @@ async function logout() {
       <div class="mobile-message-scroll"></div>
     </section>
 
-    <MobileFriendRequests
-      v-else-if="activeTab === 'contacts' && friendRequestsOpen"
-      @back="friendRequestsOpen = false"
-    />
-
     <template v-else>
-      <section class="mobile-root-page" :class="{ 'without-search': activeTab !== 'sessions' }">
+      <MobileContacts v-if="activeTab === 'contacts'" />
+      <section v-else class="mobile-root-page" :class="{ 'without-search': activeTab !== 'sessions' }">
         <header class="mobile-page-header">
           <h1>{{ pageTitle }}</h1>
           <span v-if="activeTab === 'sessions'" class="session-count">
@@ -179,18 +163,6 @@ async function logout() {
             variant="mobile"
             @select="openConversation"
           />
-          <template v-else-if="activeTab === 'contacts'">
-            <button type="button" class="friend-requests-entry" @click="friendRequestsOpen = true">
-              <span>好友申请</span>
-              <span aria-hidden="true">›</span>
-            </button>
-            <ContactList
-              :contacts="contactStore.contacts"
-              :status="contactStore.status"
-              :error-code="contactStore.errorCode"
-              @retry="loadContacts"
-            />
-          </template>
           <section v-else class="mobile-profile-card">
             <span class="profile-avatar" aria-hidden="true">
               <img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" />
@@ -353,22 +325,6 @@ async function logout() {
   border-radius: var(--radius-card-compact);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
-}
-
-.friend-requests-entry {
-    display: flex;
-    width: 100%;
-    min-height: 52px;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    padding: 0 16px;
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-ink);
-    font: inherit;
-    cursor: pointer;
 }
 
 .profile-avatar {
