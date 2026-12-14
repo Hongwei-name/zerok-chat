@@ -2,13 +2,13 @@
 import { onMounted, reactive, ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import {
-  ElButton,
-  ElForm,
-  ElFormItem,
-  ElInput,
-  ElMessage,
-  type FormInstance,
-  type FormRules,
+    ElButton,
+    ElForm,
+    ElFormItem,
+    ElInput,
+    ElMessage,
+    type FormInstance,
+    type FormRules,
 } from 'element-plus'
 import 'element-plus/theme-chalk/el-button.css'
 import 'element-plus/theme-chalk/el-form.css'
@@ -16,11 +16,12 @@ import 'element-plus/theme-chalk/el-input.css'
 import 'element-plus/theme-chalk/el-message.css'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getLoginErrorMessage, readLoginResponse } from '../../core/errors/loginError'
+import { getLoginErrorMessage } from '../../core/errors/loginError'
+import { login } from '../../core/api/authApi'
+import { RequestException } from '../../core/http/request'
 import { logFrontendEvent } from '../../core/logging/logger'
 import { useAuthStore } from '../../core/stores/useAuthStore'
 
-const LOGIN_ENDPOINT = '/api/v1/auth/login'
 const DEVICE_ID_STORAGE_KEY = 'echo.deviceId'
 const ACCOUNT_MAX_LENGTH = 64
 const CREDENTIAL_MAX_LENGTH = 72
@@ -31,127 +32,105 @@ const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
 const isSubmitting = ref(false)
 const form = reactive({
-  account: '',
-  credential: '',
+    account: '',
+    credential: '',
 })
 
 const rules: FormRules = {
-  account: [
-    { required: true, message: '请输入账号', trigger: 'blur' },
-    { max: ACCOUNT_MAX_LENGTH, message: '账号长度不能超过 64 个字符', trigger: 'blur' },
-  ],
-  credential: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { max: CREDENTIAL_MAX_LENGTH, message: '密码长度不能超过 72 个字符', trigger: 'blur' },
-  ],
+    account: [
+        { required: true, message: '请输入账号', trigger: 'blur' },
+        { max: ACCOUNT_MAX_LENGTH, message: '账号长度不能超过 64 个字符', trigger: 'blur' },
+    ],
+    credential: [
+        { required: true, message: '请输入密码', trigger: 'blur' },
+        { max: CREDENTIAL_MAX_LENGTH, message: '密码长度不能超过 72 个字符', trigger: 'blur' },
+    ],
 }
 
 onMounted(() => {
-  if (authStore.sessionError !== null) {
-    ElMessage.error(t('auth.sessionRestoreFailed'))
-    authStore.clearSessionError()
-  }
+    if (authStore.sessionError !== null) {
+        ElMessage.error(t('auth.sessionRestoreFailed'))
+        authStore.clearSessionError()
+    }
 })
 
 async function submitLogin() {
-  if (!formRef.value || isSubmitting.value) {
-    return
-  }
-
-  const isValid = await formRef.value.validate()
-  if (!isValid) {
-    return
-  }
-
-  isSubmitting.value = true
-  logFrontendEvent({
-    actor: { type: 'anonymous' },
-    action: 'auth.login',
-    outcome: 'started',
-  })
-
-  let authenticatedUserId: string | null = null
-  try {
-    const response = await fetch(LOGIN_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        account: form.account,
-        credential: form.credential,
-        deviceId: getDeviceId(),
-        platform: Capacitor.getPlatform().toUpperCase(),
-      }),
-    })
-    const result = await readLoginResponse(response)
-    if (!response.ok || !result?.success || !result.data) {
-      logFrontendEvent({
-        actor: { type: 'anonymous' },
-        action: 'auth.login',
-        outcome: 'failed',
-        details: {
-          reason: 'response_error',
-          status: response.status,
-          code: result?.code ?? 'invalid_response',
-        },
-      })
-      ElMessage.error(getLoginErrorMessage(response, result))
-      return
+    if (!formRef.value || isSubmitting.value) {
+        return
     }
 
-    const userId = String(result.data.user.userId)
-    authStore.setAuthenticatedUser(
-      userId,
-      result.data.accessToken,
-      result.data.user.displayName,
-      result.data.user.avatarUrl,
-    )
-    authenticatedUserId = userId
+    const isValid = await formRef.value.validate()
+    if (!isValid) {
+        return
+    }
+
+    isSubmitting.value = true
     logFrontendEvent({
-      actor: { type: 'user', id: userId },
-      action: 'auth.login',
-      outcome: 'succeeded',
-    })
-    ElMessage.success('登录成功')
-    await router.replace('/chat')
-  } catch (error) {
-    if (authenticatedUserId) {
-      logFrontendEvent({
-        actor: { type: 'user', id: authenticatedUserId },
-        action: 'navigation.after_login',
-        outcome: 'failed',
-        details: { route: '/chat' },
-      })
-      ElMessage.error('登录成功，但页面跳转失败，请刷新页面')
-    } else {
-      logFrontendEvent({
         actor: { type: 'anonymous' },
         action: 'auth.login',
-        outcome: 'failed',
-        details: {
-          reason: error instanceof TypeError ? 'network_error' : 'client_error',
-        },
-      })
-      ElMessage.error(
-        error instanceof TypeError
-          ? '无法连接登录服务，请检查网络后重试'
-          : '登录时发生错误，请稍后重试',
-      )
+        outcome: 'started',
+    })
+
+    let authenticatedUserId: string | null = null
+    try {
+        const session = await login({
+            account: form.account,
+            credential: form.credential,
+            deviceId: getDeviceId(),
+            platform: Capacitor.getPlatform().toUpperCase(),
+        })
+
+        const userId = String(session.user.userId)
+        authStore.setAuthenticatedUser(
+            userId,
+            session.accessToken,
+            session.user.displayName,
+            session.user.avatarUrl,
+        )
+        authenticatedUserId = userId
+        logFrontendEvent({
+            actor: { type: 'user', id: userId },
+            action: 'auth.login',
+            outcome: 'succeeded',
+        })
+        ElMessage.success('登录成功')
+        await router.replace('/chat')
+    } catch (error) {
+        if (authenticatedUserId) {
+            logFrontendEvent({
+                actor: { type: 'user', id: authenticatedUserId },
+                action: 'navigation.after_login',
+                outcome: 'failed',
+                details: { route: '/chat' },
+            })
+            ElMessage.error('登录成功，但页面跳转失败，请刷新页面')
+        } else {
+            logFrontendEvent({
+                actor: { type: 'anonymous' },
+                action: 'auth.login',
+                outcome: 'failed',
+                details: {
+                    reason: error instanceof RequestException ? error.kind : 'client_error',
+                    status: error instanceof RequestException ? error.status : 0,
+                    code: error instanceof RequestException ? error.code ?? 'unknown' : 'client_error',
+                },
+            })
+            ElMessage.error(getLoginErrorMessage(error))
+        }
+    } finally {
+        isSubmitting.value = false
     }
-  } finally {
-    isSubmitting.value = false
-  }
 }
 
 function getDeviceId() {
-  const existingDeviceId = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY)
-  if (existingDeviceId) {
-    return existingDeviceId
-  }
+    const existingDeviceId = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY)
+    if (existingDeviceId) {
+        return existingDeviceId
+    }
 
-  const deviceId = window.crypto.randomUUID()
-  window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, deviceId)
-  return deviceId
+    const deviceId = window.crypto.randomUUID()
+    window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, deviceId)
+    return deviceId
 }
 </script>
 

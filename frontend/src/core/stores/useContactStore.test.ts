@@ -74,4 +74,14 @@ describe('useContactStore', () => {
     })
     expect(authStore.accessToken).toBe('new-access-token')
   })
+
+  it('reports malformed JSON as an invalid response', async () => {
+    setActivePinia(createPinia())
+    useAuthStore().setAuthenticatedUser('42', 'token', '用户', null)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{broken')))
+    const store = useContactStore()
+    await store.loadContacts()
+    expect(store.errorCode).toBe('invalidResponse')
+    expect(store.status).toBe('error')
+  })
 })

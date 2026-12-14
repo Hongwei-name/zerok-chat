@@ -1,102 +1,95 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import {
-  ElButton,
-  ElForm,
-  ElFormItem,
-  ElInput,
-  ElMessage,
-  type FormInstance,
-  type FormRules,
+    ElButton,
+    ElForm,
+    ElFormItem,
+    ElInput,
+    ElMessage,
+    type FormInstance,
+    type FormRules,
 } from 'element-plus'
 import 'element-plus/theme-chalk/el-button.css'
 import 'element-plus/theme-chalk/el-form.css'
 import 'element-plus/theme-chalk/el-input.css'
 import 'element-plus/theme-chalk/el-message.css'
+import { register } from '../../core/api/authApi'
+import { RequestException } from '../../core/http/request'
 
 const ACCOUNT_MAX_LENGTH = 64
 const CREDENTIAL_MAX_LENGTH = 72
 const CREDENTIAL_MIN_LENGTH = 8
-const REGISTER_ENDPOINT = '/api/v1/auth/register'
 
 const formRef = ref<FormInstance>()
 const isSubmitting = ref(false)
 const emit = defineEmits<{
-  registered: []
+    registered: []
 }>()
 const form = reactive({
-  account: '',
-  credential: '',
-  confirmCredential: '',
+    account: '',
+    credential: '',
+    confirmCredential: '',
 })
 
 const rules: FormRules = {
-  account: [
-    { required: true, message: '请输入账号', trigger: 'blur' },
-    { max: ACCOUNT_MAX_LENGTH, message: '账号长度不能超过 64 个字符', trigger: 'blur' },
-  ],
-  credential: [
-    { required: true, message: '请设置密码', trigger: 'blur' },
-    {
-      min: CREDENTIAL_MIN_LENGTH,
-      max: CREDENTIAL_MAX_LENGTH,
-      message: '密码长度需为 8 至 72 个字符',
-      trigger: 'blur',
-    },
-  ],
-  confirmCredential: [
-    { required: true, message: '请再次输入密码', trigger: 'blur' },
-    {
-      validator: (_rule, value: string, callback) => {
-        if (value === form.credential) {
-          callback()
-          return
-        }
-        callback(new Error('两次输入的密码不一致'))
-      },
-      trigger: 'blur',
-    },
-  ],
+    account: [
+        { required: true, message: '请输入账号', trigger: 'blur' },
+        { max: ACCOUNT_MAX_LENGTH, message: '账号长度不能超过 64 个字符', trigger: 'blur' },
+    ],
+    credential: [
+        { required: true, message: '请设置密码', trigger: 'blur' },
+        {
+            min: CREDENTIAL_MIN_LENGTH,
+            max: CREDENTIAL_MAX_LENGTH,
+            message: '密码长度需为 8 至 72 个字符',
+            trigger: 'blur',
+        },
+    ],
+    confirmCredential: [
+        { required: true, message: '请再次输入密码', trigger: 'blur' },
+        {
+            validator: (_rule, value: string, callback) => {
+                if (value === form.credential) {
+                    callback()
+                    return
+                }
+                callback(new Error('两次输入的密码不一致'))
+            },
+            trigger: 'blur',
+        },
+    ],
 }
 
 async function submitRegistration() {
-  if (!formRef.value || isSubmitting.value) {
-    return
-  }
-
-  const isValid = await formRef.value.validate()
-  if (!isValid) {
-    return
-  }
-
-  isSubmitting.value = true
-  try {
-    const response = await fetch(REGISTER_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        account: form.account,
-        credential: form.credential,
-      }),
-    })
-
-    if (response.status === 409) {
-      ElMessage.error('账号已存在')
-      return
-    }
-    if (!response.ok) {
-      ElMessage.error('注册失败，请检查账号和密码')
-      return
+    if (!formRef.value || isSubmitting.value) {
+        return
     }
 
-    ElMessage.success('注册成功，请登录')
-    emit('registered')
-  } catch {
-    ElMessage.error('无法连接注册服务，请稍后重试')
-  } finally {
-    isSubmitting.value = false
-  }
+    const isValid = await formRef.value.validate()
+    if (!isValid) {
+        return
+    }
+
+    isSubmitting.value = true
+    try {
+        await register(form.account, form.credential)
+        ElMessage.success('注册成功，请登录')
+        emit('registered')
+    } catch (error) {
+        ElMessage.error(getRegistrationErrorMessage(error))
+    } finally {
+        isSubmitting.value = false
+    }
+}
+
+function getRegistrationErrorMessage(error: unknown): string {
+    if (error instanceof RequestException === false || error.kind === 'network') {
+        return '无法连接注册服务，请稍后重试'
+    }
+    if (error.status === 409) {
+        return '账号已存在'
+    }
+    return '注册失败，请检查账号和密码'
 }
 </script>
 
