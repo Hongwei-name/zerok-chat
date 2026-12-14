@@ -23,16 +23,16 @@ public class ChatRepository {
             + "content_type, content, reply_to_msg_id, status, version, created_at";
     private static final String SUMMARY_SQL = """
             SELECT c.*, peer.user_id peer_id, peer.nickname peer_name, peer.avatar_url,
-                member.last_read_seq, member.pinned,
-                (SELECT COUNT(*) FROM messages message WHERE message.conv_id=c.conv_id
-                    AND message.seq>member.last_read_seq AND message.sender_id<>member.user_id
-                    AND message.status='SENT') unread_count
+                cm.last_read_seq, cm.pinned,
+                (SELECT COUNT(*) FROM messages msg WHERE msg.conv_id=c.conv_id
+                    AND msg.seq>cm.last_read_seq AND msg.sender_id<>cm.user_id
+                    AND msg.status='SENT') unread_count
             FROM conversations c
-            JOIN conversation_members member ON member.conv_id=c.conv_id AND member.user_id=?
-                AND member.left_at IS NULL
-            JOIN conversation_members other ON other.conv_id=c.conv_id AND other.user_id<>member.user_id
-                AND other.left_at IS NULL
-            JOIN users peer ON peer.user_id=other.user_id
+            JOIN conversation_members cm ON cm.conv_id=c.conv_id AND cm.user_id=?
+                AND cm.left_at IS NULL
+            JOIN conversation_members peer_member ON peer_member.conv_id=c.conv_id
+                AND peer_member.user_id<>cm.user_id AND peer_member.left_at IS NULL
+            JOIN users peer ON peer.user_id=peer_member.user_id
             WHERE c.conversation_type='SINGLE'
             """;
 
