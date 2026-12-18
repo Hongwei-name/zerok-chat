@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { ChatConversation } from '../../core/protocol/types'
 import { useI18n } from 'vue-i18n'
 
@@ -10,7 +11,7 @@ function formatTime(time: number | null) {
     }).format(time)
 }
 
-defineProps<{
+const props = defineProps<{
     conversations: ChatConversation[]
     activeConversationId: string | null
     variant: 'desktop' | 'mobile'
@@ -26,6 +27,16 @@ const emit = defineEmits<{
     retry: []
     loadMore: []
 }>()
+
+const loadMoreLabel = computed(() => {
+    if (props.loadingMore) {
+        return t('chat.loading')
+    }
+    if (props.loadMoreError) {
+        return t('chat.retry')
+    }
+    return t('chat.more')
+})
 </script>
 
 <template>
@@ -71,7 +82,7 @@ const emit = defineEmits<{
   <p v-else-if="error === false" class="conversation-empty">{{ t('chat.noConversations') }}</p>
   <div v-if="hasMore" class="conversation-footer">
     <button type="button" :disabled="loadingMore" @click="emit('loadMore')">
-      {{ loadingMore ? t('chat.loading') : loadMoreError ? t('chat.retry') : t('chat.more') }}
+      {{ loadMoreLabel }}
     </button>
   </div>
 </template>
