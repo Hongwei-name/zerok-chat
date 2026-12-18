@@ -11,17 +11,28 @@ function formatTime(time: number | null) {
 }
 
 defineProps<{
-  conversations: ChatConversation[]
-  activeConversationId: string | null
-  variant: 'desktop' | 'mobile'
+    conversations: ChatConversation[]
+    activeConversationId: string | null
+    variant: 'desktop' | 'mobile'
+    loading: boolean
+    error: boolean
+    hasMore: boolean
+    loadingMore: boolean
+    loadMoreError: boolean
 }>()
 
 const emit = defineEmits<{
-  select: [conversationId: string]
+    select: [conversationId: string]
+    retry: []
+    loadMore: []
 }>()
 </script>
 
 <template>
+  <div v-if="error" class="conversation-error" role="alert">
+    <span>{{ t('chat.listLoadFailed') }}</span>
+    <button type="button" @click="emit('retry')">{{ t('chat.retry') }}</button>
+  </div>
   <div v-if="conversations.length > 0" class="conversation-list">
     <button
       v-for="conversation in conversations"
@@ -56,7 +67,13 @@ const emit = defineEmits<{
     </button>
   </div>
 
-  <p v-else class="conversation-empty">{{ t('chat.noConversations') }}</p>
+  <p v-else-if="loading" class="conversation-empty">{{ t('chat.loading') }}</p>
+  <p v-else-if="error === false" class="conversation-empty">{{ t('chat.noConversations') }}</p>
+  <div v-if="hasMore" class="conversation-footer">
+    <button type="button" :disabled="loadingMore" @click="emit('loadMore')">
+      {{ loadingMore ? t('chat.loading') : loadMoreError ? t('chat.retry') : t('chat.more') }}
+    </button>
+  </div>
 </template>
 
 <style scoped>
@@ -188,5 +205,35 @@ const emit = defineEmits<{
   color: var(--color-titanium);
   font-size: 14px;
   text-align: center;
+}
+.conversation-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 4px 10px;
+  color: var(--color-titanium);
+  font-size: 12px;
+}
+.conversation-error button,
+.conversation-footer button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-tile);
+  color: var(--color-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.conversation-footer {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+.conversation-footer button:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 </style>

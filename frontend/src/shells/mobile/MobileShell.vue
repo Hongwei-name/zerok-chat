@@ -154,7 +154,14 @@ async function logout() {
             :conversations="filteredConversations"
             :active-conversation-id="null"
             variant="mobile"
+            :loading="chat.status === 'idle' || chat.status === 'loading'"
+            :error="chat.status === 'error'"
+            :has-more="chat.nextCursor !== null"
+            :loading-more="chat.loadingMore"
+            :load-more-error="chat.loadMoreError"
             @select="openConversation"
+            @retry="chat.loadConversations()"
+            @load-more="chat.loadConversations(true)"
           />
           <section v-else class="mobile-profile-card">
             <span class="profile-avatar" aria-hidden="true">

@@ -42,11 +42,7 @@ watch(() => authStore.userId, () => {
 
 const activeConversationId = computed(() => {
   const routeConversationId = route.params.convId
-  if (typeof routeConversationId === 'string') {
-    return routeConversationId
-  }
-
-  return conversations.value[0]?.convId ?? null
+  return typeof routeConversationId === 'string' ? routeConversationId : null
 })
 
 const activeConversation = conversation
@@ -173,7 +169,14 @@ async function logout() {
             :conversations="filteredConversations"
             :active-conversation-id="activeConversationId"
             variant="desktop"
+            :loading="chat.status === 'idle' || chat.status === 'loading'"
+            :error="chat.status === 'error'"
+            :has-more="chat.nextCursor !== null"
+            :loading-more="chat.loadingMore"
+            :load-more-error="chat.loadMoreError"
             @select="selectConversation"
+            @retry="chat.loadConversations()"
+            @load-more="chat.loadConversations(true)"
           />
         </div>
 

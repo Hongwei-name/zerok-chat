@@ -10,6 +10,7 @@ import { useMessageStore } from '../core/stores/useMessageStore'
 import { useContactStore } from '../core/stores/useContactStore'
 import { useFriendRequestStore } from '../core/stores/useFriendRequestStore'
 import { startChatSocket, stopChatSocket } from '../core/socket/chatSocket'
+import { closeChatStorage, openChatStorage } from '../core/storage/chatStorageSession'
 
 const { isMobile } = useDeviceShell()
 const route = useRoute()
@@ -18,20 +19,48 @@ const auth = useAuthStore()
 const chat = useChatStore()
 const messages = useMessageStore()
 const shell = computed(() => isMobile.value ? MobileShell : DesktopShell)
+let activation = 0
 
 watch(() => auth.userId, (userId) => {
+    const current = ++activation
     stopChatSocket()
-    chat.clear()
-    messages.clear()
+    chat.resetForAccount(userId)
+    messages.resetForAccount(userId)
     useContactStore().clear()
     useFriendRequestStore().clear()
+    closeChatStorage()
     if (userId === null) {
         void router.replace('/auth')
         return
     }
+    const storage = openChatStorage(userId)
+    void restoreAndConnect(userId, current, storage)
+}, { immediate: true })
+
+async function restoreAndConnect(userId: string, current: number,
+        storage: ReturnType<typeof openChatStorage>) {
+    try {
+        const [storedMessages, outbox, drafts] = await Promise.all([
+            storage.listMessages(),
+            storage.listOutbox(),
+            storage.listDrafts(),
+        ])
+        if (current !== activation || auth.userId !== userId) {
+            return
+        }
+        messages.restore(storedMessages, outbox)
+        chat.restoreDrafts(drafts)
+    } catch {
+        if (current !== activation || auth.userId !== userId) {
+            return
+        }
+    }
+    if (current !== activation || auth.userId !== userId) {
+        return
+    }
     void chat.loadConversations()
     startChatSocket(messages.handleFrame, messages.connectionChanged)
-}, { immediate: true })
+}
 
 watch([isMobile, () => route.path], ([mobile]) => {
     const convId = typeof route.params.convId === 'string' ? encodeURIComponent(route.params.convId) : null
@@ -53,7 +82,11 @@ watch([isMobile, () => route.path], ([mobile]) => {
     }
 }, { immediate: true })
 
-onBeforeUnmount(stopChatSocket)
+onBeforeUnmount(() => {
+    activation += 1
+    stopChatSocket()
+    closeChatStorage()
+})
 </script>
 
 <template>
