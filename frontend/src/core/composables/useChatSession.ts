@@ -23,7 +23,7 @@ export function useChatSession() {
             return
         }
         void chat.openConversation(value)
-        if (messages.byConversation[value] === undefined) {
+        if (messages.initialized[value] !== true) {
             void messages.loadHistory(value)
             return
         }

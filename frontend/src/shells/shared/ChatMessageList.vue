@@ -2,12 +2,15 @@
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ChatMessage } from '../../core/protocol/types'
+import { MAX_MESSAGE_TEXT_LENGTH } from '../../core/validation/message'
 
 const props = defineProps<{ messages: ChatMessage[]; userId: string | null }>()
-const emit = defineEmits<{ retry: [clientMsgId: string] }>()
+const emit = defineEmits<{ retry: [clientMsgId: string]; resend: [clientMsgId: string, text: string] }>()
 const { t } = useI18n()
 const list = ref<HTMLElement | null>(null)
 const newMessages = ref(false)
+const editingId = ref<string | null>(null)
+const editingText = ref('')
 const BOTTOM_THRESHOLD = 120
 
 async function scrollToLatest() {
@@ -35,6 +38,25 @@ function formatTime(time: number) {
         month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
     }).format(time)
 }
+
+function startEditing(message: ChatMessage) {
+    editingId.value = message.clientMsgId
+    editingText.value = message.content.text
+}
+
+function cancelEditing() {
+    editingId.value = null
+    editingText.value = ''
+}
+
+function resendEdited(message: ChatMessage) {
+    const text = editingText.value.trim()
+    if (text.length === 0 || text.length > MAX_MESSAGE_TEXT_LENGTH) {
+        return
+    }
+    emit('resend', message.clientMsgId, text)
+    cancelEditing()
+}
 </script>
 
 <template>
@@ -44,12 +66,44 @@ function formatTime(time: number) {
             v-for="message in messages" :key="message.msgId ?? message.clientMsgId"
             class="message-row" :class="{ outgoing: message.senderId === userId }"
         >
-            <p class="bubble">{{ message.content.text }}</p>
+            <form
+                v-if="editingId === message.clientMsgId"
+                class="edit-form"
+                @submit.prevent="resendEdited(message)"
+            >
+                <textarea
+                    v-model="editingText"
+                    :maxlength="MAX_MESSAGE_TEXT_LENGTH"
+                    rows="3"
+                    :aria-label="t('chat.edit')"
+                />
+                <div class="edit-actions">
+                    <button
+                        type="submit"
+                        :disabled="editingText.trim().length === 0 || editingText.length > MAX_MESSAGE_TEXT_LENGTH"
+                    >
+                        {{ t('chat.send') }}
+                    </button>
+                    <button type="button" @click="cancelEditing">{{ t('chat.cancel') }}</button>
+                </div>
+            </form>
+            <p v-else class="bubble">{{ message.content.text }}</p>
             <div class="metadata">
                 <time>{{ formatTime(message.serverTime) }}</time>
                 <span v-if="message.senderId === userId">{{ t(`chat.${message.deliveryState.toLowerCase()}`) }}</span>
-                <button v-if="message.deliveryState === 'FAILED'" type="button" @click="emit('retry', message.clientMsgId)">
+                <button
+                    v-if="message.deliveryState === 'FAILED' && editingId !== message.clientMsgId"
+                    type="button"
+                    @click="emit('retry', message.clientMsgId)"
+                >
                     {{ t('chat.retry') }}
+                </button>
+                <button
+                    v-if="message.deliveryState === 'FAILED' && editingId !== message.clientMsgId"
+                    type="button"
+                    @click="startEditing(message)"
+                >
+                    {{ t('chat.edit') }}
                 </button>
             </div>
         </article>
@@ -109,6 +163,34 @@ function formatTime(time: number) {
     background: var(--color-tile);
     color: var(--color-ink);
     cursor: pointer;
+}
+.edit-form {
+    display: grid;
+    gap: 6px;
+    min-width: min(320px, 70vw);
+}
+.edit-form textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-control);
+    outline: 0;
+    background: var(--color-surface-solid);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+}
+.edit-form textarea:focus-visible {
+    border-color: var(--color-focus);
+}
+.edit-actions {
+    display: flex;
+    gap: 6px;
+}
+.edit-actions button:disabled {
+    cursor: default;
+    opacity: 0.5;
 }
 .empty {
     margin: auto;

@@ -9,12 +9,8 @@ const messages = useMessageStore()
 const auth = useAuthStore()
 const { t } = useI18n()
 
-function retryLoad() {
-    if ((messages.byConversation[props.convId] ?? []).length === 0) {
-        void messages.loadHistory(props.convId)
-        return
-    }
-    void messages.catchUp(props.convId)
+function resendEdited(clientMsgId: string, text: string) {
+    messages.editAndRetry(props.convId, clientMsgId, text)
 }
 </script>
 
@@ -22,7 +18,7 @@ function retryLoad() {
     <section class="timeline" aria-live="polite">
         <div class="history-controls">
             <span v-if="messages.loading[convId]">{{ t('chat.loading') }}</span>
-            <button v-else-if="messages.errors[convId]" type="button" @click="retryLoad">
+            <button v-else-if="messages.errors[convId]" type="button" @click="messages.retryFailed(convId)">
                 {{ t('chat.loadFailed') }} · {{ t('chat.retry') }}
             </button>
             <button
@@ -33,6 +29,7 @@ function retryLoad() {
         <ChatMessageList
             :key="convId" :messages="messages.byConversation[convId] ?? []" :user-id="auth.userId"
             @retry="messages.retry(props.convId, $event)"
+            @resend="resendEdited"
         />
     </section>
 </template>
