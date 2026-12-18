@@ -108,7 +108,7 @@ async function refreshConnection() {
     }
 }
 
-function frame(type: string, data: unknown, reqId = crypto.randomUUID()): SocketFrame {
+function frame(type: string, data: unknown, reqId: string = crypto.randomUUID()): SocketFrame {
     return { ver: 1, type, reqId, ts: Date.now(), data }
 }
 
