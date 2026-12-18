@@ -197,6 +197,28 @@ describe('useMessageStore', () => {
         expect(messages.byConversation[CONV_ID][0].deliveryState).toBe('SENT')
     })
 
+    it('sends a just-queued message even when reconnect wins the storage write race', async () => {
+        const { chat, messages } = await prepare()
+        chat.setDraft(CONV_ID, '抢在落库前重连')
+        expect(messages.sendText(CONV_ID)).toBe(true)
+        const clientMsgId = messages.byConversation[CONV_ID][0].clientMsgId
+
+        messages.connectionChanged(true)
+
+        await vi.waitFor(() => {
+            expect(sendFrame).toHaveBeenCalledWith('MSG_SEND', {
+                convId: CONV_ID,
+                clientMsgId,
+                contentType: 'TEXT',
+                content: { text: '抢在落库前重连' },
+            }, clientMsgId)
+        })
+        messages.handleFrame(socketFrame('MSG_ACK', {
+            clientMsgId, msgId: 'm-race', seq: 1, serverTime: 2002,
+        }))
+        expect(messages.byConversation[CONV_ID][0].deliveryState).toBe('SENT')
+    })
+
     it.each([
         ['   ', 'keeps the draft'],
         ['a'.repeat(MAX_MESSAGE_TEXT_LENGTH + 1), 'keeps the oversized draft'],

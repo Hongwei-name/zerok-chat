@@ -426,6 +426,7 @@ export const useMessageStore = defineStore('messages', {
             if (this.isCurrent(ownerId, revision) === false || this.connected === false) {
                 return
             }
+            const resumed = new Set<string>()
             items.forEach((item) => {
                 const message = this.findPending(item.clientMsgId)
                 if (message?.deliveryState === 'SENT') {
@@ -435,7 +436,13 @@ export const useMessageStore = defineStore('messages', {
                 if (item.state !== 'SENDING' || message === undefined) {
                     return
                 }
+                resumed.add(item.clientMsgId)
                 this.transmit(item.convId, item.clientMsgId)
+            })
+            Object.values(this.byConversation).flat().forEach((message) => {
+                if (message.deliveryState === 'SENDING' && resumed.has(message.clientMsgId) === false) {
+                    this.transmit(message.convId, message.clientMsgId)
+                }
             })
         },
         clear() {
