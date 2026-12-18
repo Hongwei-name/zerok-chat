@@ -11,12 +11,12 @@ import com.zerok.echo.core.domain.dto.ChatModels.Message;
 import com.zerok.echo.core.domain.dto.ChatModels.MessagePage;
 import com.zerok.echo.core.domain.dto.ChatModels.SendRequest;
 import com.zerok.echo.core.mapper.ChatRepository;
+import com.zerok.echo.core.mapper.MessageOutboxRepository;
 import com.zerok.echo.core.service.conversation.ConversationService;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -29,16 +29,18 @@ public class MessageService {
     private static final int MAX_TEXT_LENGTH = 4000;
     private static final int MAX_CLIENT_ID_LENGTH = 128;
     private static final int MAX_PREVIEW_LENGTH = 500;
-    private static final String CHANNEL = "echo:chat:message";
     private static final String TEXT = "TEXT";
     private final ChatRepository repository;
+    private final MessageOutboxRepository outbox;
+    private final MessageEventDispatcher dispatcher;
     private final ObjectMapper json;
-    private final StringRedisTemplate redis;
 
-    public MessageService(ChatRepository repository, ObjectMapper json, StringRedisTemplate redis) {
+    public MessageService(ChatRepository repository, MessageOutboxRepository outbox,
+            MessageEventDispatcher dispatcher, ObjectMapper json) {
         this.repository = repository;
+        this.outbox = outbox;
+        this.dispatcher = dispatcher;
         this.json = json;
-        this.redis = redis;
     }
 
     @Transactional
@@ -50,6 +52,7 @@ public class MessageService {
         Long lastSeq = repository.getSequenceLock(convId);
         Message existing = repository.getExistingMessage(convId, userId, request.clientMsgId());
         if (existing != null) {
+            scheduleDelivery(existing.msgId());
             return existing;
         }
         long nextSeq = Math.addExact(lastSeq, 1L);
@@ -58,19 +61,19 @@ public class MessageService {
                 null, "SENT", 1, Instant.now().toEpochMilli());
         repository.insertMessage(message, text.substring(0, Math.min(text.length(), MAX_PREVIEW_LENGTH)));
         String event = getEvent(message, conversation.peerUserId());
+        outbox.insert(Long.valueOf(message.msgId()), convId, event, Instant.ofEpochMilli(message.serverTime()));
+        scheduleDelivery(message.msgId());
+        return message;
+    }
+
+    private void scheduleDelivery(String messageId) {
+        Long msgId = Long.valueOf(messageId);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                // 投递失败仍保留已提交消息与 ACK，重连由 seq 补拉恢复。
-                try {
-                    redis.convertAndSend(CHANNEL, event);
-                } catch (RuntimeException exception) {
-                    org.slf4j.LoggerFactory.getLogger(MessageService.class)
-                            .warn("message_push_unavailable");
-                }
+                dispatcher.publishNow(msgId);
             }
         });
-        return message;
     }
 
     public MessagePage listMessages(Long userId, String conversationId, Long beforeSeq, Long afterSeq,

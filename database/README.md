@@ -1,6 +1,6 @@
 # database
 
-`echo_chat` 数据库结构的唯一来源。目录下只有一个文件：`init/001_schema.sql`，包含全部 14 张表的结构，不含任何业务数据。
+`echo_chat` 数据库结构的唯一来源。目录下只有一个文件：`init/001_schema.sql`，包含全部 15 张表的结构，不含任何业务数据。
 
 版本迁移脚本（原 `migrations/`）已废弃并移除，结构演进直接体现在 `init/001_schema.sql` 上。
 
@@ -76,3 +76,4 @@ diff /tmp/live.sql /tmp/check.sql
 | 日期 | 变更 | 涉及表 |
 |---|---|---|
 | 2026-12-12 | 合并原 `001_schema.sql` 与 V2/V3/V5/V6/V7 迁移为单一初始化脚本；`friendships` 增加 `low_remark`、`high_remark`；废弃并删除 `user_relations` | 全部 14 张表 |
+| 2026-12-18 | 新增消息事件发件箱，保存待发布事件、失败尝试次数与投递时间，供 Redis 发布失败后补偿 | `message_outbox` |

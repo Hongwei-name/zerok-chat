@@ -182,6 +182,21 @@ CREATE TABLE `message_edit_histories` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `message_outbox`
+--
+
+CREATE TABLE `message_outbox` (
+  `msg_id` bigint unsigned NOT NULL COMMENT '消息ID',
+  `conv_id` bigint unsigned NOT NULL COMMENT '会话ID',
+  `payload` json NOT NULL COMMENT '待投递事件JSON',
+  `attempts` int unsigned NOT NULL DEFAULT '0' COMMENT '失败尝试次数',
+  `published_at` datetime(3) DEFAULT NULL COMMENT '成功投递时间',
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+  PRIMARY KEY (`msg_id`),
+  KEY `idx_message_outbox_pending` (`published_at`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='消息事件可靠投递发件箱';
+
+--
 -- Table structure for table `message_reactions`
 --
 

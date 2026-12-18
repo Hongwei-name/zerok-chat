@@ -408,6 +408,7 @@ backend/
 
 - 分片内：`messages` 建立 `uk_conv_sender_client_msg (conv_id, sender_id, client_msg_id)`；同会话重发命中冲突返回已有 `msgId/seq`。
 - 跨分片/网关级：Redis 幂等键 `idem:msg:{senderId}:{clientMsgId}`（TTL 24h，记录 `msgId/seq/status`）快速短路，DB 唯一索引兜底。
+- 可靠投递：消息与 `message_outbox` 发件箱记录在同一事务写入。事务提交后立即尝试发布并标记成功；Redis 发布失败时保留未发布记录，由调度任务重试。投递语义为至少一次，客户端按 `msgId`/`clientMsgId` 幂等合并，并以 `seq` 增量补拉兜底。
 
 **已读回执**：按会话维度游标 `lastReadSeq` 上报；服务端持久化后向该用户其他在线设备推送 `READ_SYNC`，向发送方推送已读状态更新。
 
@@ -419,6 +420,7 @@ backend/
 - `conversations`：`id`、`type`、`last_seq`、`last_msg_id`、`last_msg_preview`、`last_msg_time`。
 - `conversation_members`：`conv_id`、`user_id`、`role`、`muted_until`、`pinned`、`last_read_seq`、`draft`、`draft_updated_at`。
 - `messages`：`msg_id` 雪花主键、`conv_id`、`seq`、`sender_id`、`client_msg_id`、`content_type`、`content`、`reply_to_msg_id`、`status`、`version`、`created_at`、`updated_at`。
+- `message_outbox`：`msg_id`、`conv_id`、`payload`、`attempts`、`published_at`、`created_at`；与消息同事务写入，记录 Redis 事件是否已发布；仅保存投递控制信息，不替代消息本身。
 - `message_read_cursors`（可选）：群已读统计。
 - `message_edit_histories`（可选）：编辑快照，默认向发送者/合规审计开放。
 - `message_reactions`：消息回应，按会话/消息/用户/回应码去重。
